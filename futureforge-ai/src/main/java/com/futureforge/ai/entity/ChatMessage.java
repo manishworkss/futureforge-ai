@@ -23,6 +23,10 @@ public class ChatMessage {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "session_id")
+    private ChatSession chatSession;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private MessageRole role;

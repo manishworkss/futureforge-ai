@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class ChatMessageResponse {
 
     private Long id;
+    private Long sessionId;
     private MessageRole role;
     private String content;
     private LocalDateTime createdAt;
