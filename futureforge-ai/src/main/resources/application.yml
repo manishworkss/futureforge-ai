@@ -30,8 +30,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME:YOUR_EMAIL_HERE}
-    password: ${MAIL_PASSWORD:YOUR_APP_PASSWORD_HERE}
+    username: ${MAIL_USERNAME:noreply@futureforge.ai}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
