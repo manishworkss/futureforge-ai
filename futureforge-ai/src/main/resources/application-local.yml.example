@@ -1,0 +1,24 @@
+# Optional local Spring profile overrides.
+# Copy to `application-local.yml` if you prefer YAML over `.env` (never commit `application-local.yml`).
+spring:
+  datasource:
+    username: your_mysql_username
+    password: your_mysql_password
+  mail:
+    username: your_email@gmail.com
+    password: your_gmail_app_password
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: your_google_client_id
+            client-secret: your_google_client_secret
+
+jwt:
+  secret: replace_with_a_long_random_256_bit_jwt_secret_key
+
+groq:
+  api:
+    key: your_groq_api_key_here
+    model: openai/gpt-oss-120b

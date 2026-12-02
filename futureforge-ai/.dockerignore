@@ -4,3 +4,12 @@ target/
 .git/
 .idea/
 *.md
+src/main/resources/application-local.*
+*-local.yml
+*-local.yaml
+*-local.properties
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -4,12 +4,14 @@ server:
 spring:
   application:
     name: futureforge-ai
+  config:
+    import: optional:file:.env[.properties],optional:file:futureforge-ai/.env[.properties],optional:file:../.env[.properties]
   profiles:
     include: local
 
   datasource:
-    url: jdbc:mysql://localhost:3306/futureforge_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: futureforge_user
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/futureforge_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
@@ -30,7 +32,7 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME:noreply@futureforge.ai}
+    username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
       mail.smtp.auth: true
@@ -45,13 +47,17 @@ spring:
             client-secret: ${GOOGLE_CLIENT_SECRET:YOUR_GOOGLE_CLIENT_SECRET}
             scope: email, profile
 
+brevo:
+  api:
+    key: ${BREVO_API_KEY:}
+
 app:
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:3000/oauth2/redirect}
 
 # JWT Configuration
 jwt:
-  secret: ${JWT_SECRET:replace-with-local-256-bit-jwt-secret-in-env-file}
+  secret: ${JWT_SECRET:replace-with-local-256-bit-jwt-secret-in-env-file-minimum-64-chars}
   access-token-expiration: 86400000    # 24 hours
   refresh-token-expiration: 604800000  # 7 days
 

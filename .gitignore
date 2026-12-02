@@ -18,5 +18,23 @@ build/
 # Logs
 *.log
 
-# Secrets
+# Secrets & Environment Files (NEVER commit)
+.env
+.env.*
+!.env.example
+!.env.*.example
 application-local.yml
+application-local.yaml
+application-local.properties
+*-local.yml
+*-local.yaml
+*-local.properties
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
+*.crt
+credentials.json
+*service-account*.json
+*serviceAccount*.json

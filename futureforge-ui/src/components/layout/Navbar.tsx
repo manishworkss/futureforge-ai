@@ -21,15 +21,15 @@ export const Navbar = () => {
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/80 backdrop-blur-md">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-8">
+      <div className="max-w-6xl mx-auto flex h-20 sm:h-24 items-center justify-between px-4 sm:px-8">
         
         {/* Brand */}
-        <div className="flex items-center gap-2">
-          <Link to="/" className="flex items-center gap-2.5 group">
+        <div className="flex items-center">
+          <Link to="/" className="flex items-center group py-1">
             <img 
-              src="/logo-brand.png" 
+              src="/logo-brand.png?v=2" 
               alt="FutureForge AI" 
-              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
+              className="h-14 sm:h-16 md:h-18 lg:h-20 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]" 
             />
           </Link>
         </div>
@@ -71,8 +71,8 @@ export const Navbar = () => {
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[360px] p-6 bg-white border-slate-200">
                 <SheetHeader className="text-left border-b border-slate-100 pb-4">
-                  <SheetTitle className="flex items-center gap-2 text-lg font-bold">
-                    <img src="/logo-brand.png" alt="FutureForge AI" className="h-8 w-auto object-contain" />
+                  <SheetTitle className="flex items-center text-lg font-bold">
+                    <img src="/logo-brand.png?v=2" alt="FutureForge AI" className="h-12 w-auto object-contain" />
                   </SheetTitle>
                 </SheetHeader>
 

@@ -49,7 +49,7 @@ export const AppLayout = () => {
 
             {/* Mobile Brand Title */}
             <Link to="/" className="md:hidden flex items-center gap-2 font-bold text-slate-900">
-              <img src="/logo-brand.png" alt="FutureForge AI" className="h-7 w-auto object-contain" />
+              <img src="/logo-brand.png?v=2" alt="FutureForge AI" className="h-7 w-auto object-contain" />
             </Link>
           </div>
 

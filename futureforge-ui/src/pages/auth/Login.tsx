@@ -41,29 +41,29 @@ export const Login = () => {
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-slate-50 flex items-center justify-center p-4 sm:p-8 overflow-hidden font-sans">
+    <div className="relative min-h-screen w-full bg-slate-50 flex items-center justify-center p-3 sm:p-5 lg:p-6 font-sans">
       
       {/* Animated Background Gradients */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-cyan-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-teal-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000" style={{ animationDelay: '2s' }}></div>
-      <div className="absolute top-[20%] right-[10%] w-[20%] h-[30%] rounded-full bg-cyan-300/20 blur-[100px] mix-blend-multiply animate-pulse duration-10000" style={{ animationDelay: '4s' }}></div>
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-cyan-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-teal-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none" style={{ animationDelay: '2s' }}></div>
+      <div className="absolute top-[20%] right-[10%] w-[20%] h-[30%] rounded-full bg-cyan-300/20 blur-[100px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none" style={{ animationDelay: '4s' }}></div>
 
-      <div className="relative w-full max-w-[1200px] min-h-[700px] bg-white/80 backdrop-blur-2xl border border-slate-200 rounded-[2.5rem] shadow-[0_0_80px_-20px_rgba(6,182,212,0.15)] overflow-hidden flex flex-col lg:flex-row">
+      <div className="relative w-full max-w-[1050px] bg-white/90 backdrop-blur-2xl border border-slate-200/90 rounded-[2rem] shadow-[0_10px_50px_-15px_rgba(6,182,212,0.15)] overflow-hidden flex flex-col lg:flex-row my-auto">
         
         {/* Left Side: Form Panel */}
-        <div className="w-full lg:w-1/2 p-8 sm:p-12 lg:p-16 flex flex-col justify-center relative z-10">
+        <div className="w-full lg:w-1/2 p-6 sm:p-8 lg:p-10 flex flex-col justify-center relative z-10">
           
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="mb-10"
+            className="mb-4"
           >
             <Link to="/" className="inline-block group">
               <img 
-                src="/logo-brand.png" 
+                src="/logo-brand.png?v=2" 
                 alt="FutureForge AI" 
-                className="h-10 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
+                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
               />
             </Link>
           </motion.div>
@@ -73,19 +73,19 @@ export const Login = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            <h1 className="text-4xl font-extrabold text-slate-900 mb-2 tracking-tight">Welcome back</h1>
-            <p className="text-slate-600 mb-8 text-sm">Enter your credentials to access your personalized AI workspace.</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome back</h1>
+            <p className="text-slate-500 mb-4 sm:mb-5 text-xs sm:text-sm">Enter your credentials to access your personalized AI workspace.</p>
           </motion.div>
 
           <motion.form 
-            className="space-y-5" 
+            className="space-y-3" 
             onSubmit={handleLogin}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
-            <div className="space-y-2">
-              <Label htmlFor="login" className="text-xs font-semibold text-slate-600 uppercase tracking-wider ml-1">Email Address</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="login" className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Email Address</Label>
               <Input 
                 id="login" 
                 type="email" 
@@ -93,13 +93,13 @@ export const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 h-14 text-base focus-visible:ring-cyan-500 rounded-xl transition-all"
+                className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 h-11 text-sm focus-visible:ring-cyan-500 rounded-lg transition-all"
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between ml-1">
-                <Label htmlFor="password" className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Password</Label>
+                <Label htmlFor="password" className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Password</Label>
                 <Link to="/forgot-password" className="text-xs font-medium text-cyan-600 hover:text-cyan-500 transition-colors">
                   Forgot password?
                 </Link>
@@ -112,31 +112,31 @@ export const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 h-14 text-base focus-visible:ring-cyan-500 rounded-xl pr-12 transition-all"
+                  className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 h-11 text-sm focus-visible:ring-cyan-500 rounded-lg pr-10 transition-all"
                 />
                 <button 
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center space-x-3 pt-2 pb-4">
+            <div className="flex items-center space-x-2.5 py-1">
               <Switch id="remember-me" checked={rememberMe} onCheckedChange={setRememberMe} className="data-[state=checked]:bg-cyan-500 border-slate-200" />
-              <Label htmlFor="remember-me" className="text-sm text-slate-600 cursor-pointer">Remember me for 30 days</Label>
+              <Label htmlFor="remember-me" className="text-xs text-slate-600 cursor-pointer">Remember me for 30 days</Label>
             </div>
 
-            <Button type="submit" disabled={isLoading} className="w-full h-14 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-base font-semibold shadow-[0_0_20px_-5px_rgba(6,182,212,0.5)] hover:shadow-[0_0_25px_-5px_rgba(6,182,212,0.7)] transition-all group">
+            <Button type="submit" disabled={isLoading} className="w-full h-11 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-sm font-semibold shadow-md shadow-cyan-600/20 hover:shadow-cyan-600/30 transition-all group">
               {isLoading ? 'Authenticating...' : 'Sign in to workspace'}
-              {!isLoading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+              {!isLoading && <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />}
             </Button>
 
-            <div className="relative flex items-center py-4">
+            <div className="relative flex items-center py-2.5">
               <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink-0 mx-4 text-slate-400 text-xs uppercase tracking-widest font-medium">Or continue with</span>
+              <span className="flex-shrink-0 mx-3 text-slate-400 text-[10px] uppercase tracking-widest font-medium">Or continue with</span>
               <div className="flex-grow border-t border-slate-200"></div>
             </div>
 
@@ -144,9 +144,9 @@ export const Login = () => {
               type="button" 
               variant="outline" 
               onClick={handleGoogleLogin} 
-              className="w-full h-14 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 shadow-sm"
+              className="w-full h-11 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2.5 shadow-2xs"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -157,36 +157,35 @@ export const Login = () => {
           </motion.form>
 
           <motion.div 
-            className="mt-8 text-center text-sm font-medium text-slate-500"
+            className="mt-4 text-center text-xs sm:text-sm font-medium text-slate-500"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
             Don't have an account?{' '}
-            <Link to="/auth/register" className="text-cyan-600 hover:text-cyan-500 hover:underline transition-colors">
+            <Link to="/auth/register" className="text-cyan-600 hover:text-cyan-500 hover:underline transition-colors font-semibold">
               Create one now
             </Link>
           </motion.div>
         </div>
 
         {/* Right Side: Visual Showcase */}
-        <div className="hidden lg:flex w-1/2 relative bg-slate-50 border-l border-slate-200 overflow-hidden items-center justify-center">
+        <div className="hidden lg:flex w-1/2 relative bg-slate-50/70 border-l border-slate-200 overflow-hidden items-center justify-center p-8 lg:p-10">
           {/* Abstract Grid Background */}
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#06b6d412_1px,transparent_1px),linear-gradient(to_bottom,#06b6d412_1px,transparent_1px)] bg-[size:24px_24px]"></div>
           
-          <div className="relative z-10 w-full max-w-md p-10">
+          <div className="relative z-10 w-full max-w-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-100/50 border border-cyan-200 text-cyan-700 text-sm font-medium mb-6">
-                <Sparkles className="w-4 h-4" /> AI-Powered Career Growth
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-100/60 border border-cyan-200 text-cyan-800 text-xs font-semibold mb-4">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-600" /> AI-Powered Career Growth
               </div>
-              <h2 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 leading-tight">Your intelligent <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-teal-500">career co-pilot</span></h2>
+              <h2 className="text-3xl font-extrabold text-slate-900 mb-3 leading-tight">Your intelligent <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-teal-500">career co-pilot</span></h2>
               
-              <div className="space-y-5 mt-10">
+              <div className="space-y-3 mt-6">
                 {[
                   { title: 'Personalized roadmaps', desc: 'Step-by-step guides tailored to your exact dream role.' },
                   { title: 'Real-time skill analysis', desc: 'Identify gaps and learn exactly what matters.' },
@@ -196,13 +195,13 @@ export const Login = () => {
                     key={i}
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: 0.4 + (i * 0.1) }}
-                    className="flex gap-4 items-start p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-cyan-200 hover:shadow-md transition-all"
+                    transition={{ duration: 0.5, delay: 0.3 + (i * 0.1) }}
+                    className="flex gap-3.5 items-start p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-cyan-200 transition-all"
                   >
-                    <div className="mt-1 w-2 h-2 rounded-full bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]"></div>
+                    <div className="mt-1.5 w-2 h-2 rounded-full bg-cyan-500 shrink-0 shadow-[0_0_8px_rgba(6,182,212,0.5)]"></div>
                     <div>
-                      <h3 className="text-slate-900 font-semibold">{item.title}</h3>
-                      <p className="text-slate-500 text-sm mt-1">{item.desc}</p>
+                      <h3 className="text-slate-900 font-bold text-xs sm:text-sm">{item.title}</h3>
+                      <p className="text-slate-500 text-xs mt-0.5 leading-relaxed">{item.desc}</p>
                     </div>
                   </motion.div>
                 ))}
@@ -221,7 +220,7 @@ export const Login = () => {
               repeat: Infinity,
               ease: "easeInOut" 
             }}
-            className="absolute top-1/4 -right-20 w-64 h-64 bg-gradient-to-br from-cyan-400/30 to-teal-500/30 rounded-full blur-3xl pointer-events-none"
+            className="absolute top-1/4 -right-20 w-64 h-64 bg-gradient-to-br from-cyan-400/25 to-teal-500/25 rounded-full blur-3xl pointer-events-none"
           ></motion.div>
         </div>
 

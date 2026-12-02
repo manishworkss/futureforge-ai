@@ -138,16 +138,16 @@ export const Footer = () => {
   return (
     <>
       <footer className="border-t border-slate-200 bg-slate-50 pt-16 pb-8">
-        <div className="container mx-auto px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             
             {/* Brand */}
             <div className="col-span-1 md:col-span-1">
-              <Link to="/" className="flex items-center gap-2 mb-4 group">
+              <Link to="/" className="flex items-center mb-4 group">
                 <img 
-                  src="/logo-brand.png" 
+                  src="/logo-brand.png?v=2" 
                   alt="FutureForge AI" 
-                  className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
+                  className="h-12 sm:h-14 md:h-16 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
                 />
               </Link>
               <p className="text-sm text-slate-500 mb-6 leading-relaxed">
