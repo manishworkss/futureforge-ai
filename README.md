@@ -90,15 +90,6 @@ graph TD
 
 ---
 
-## 🚀 Live Production Access
-
-The complete application is deployed and running live in production environments:
-
-* 🌐 **Frontend Application:** [https://futureforge-ai-sage.vercel.app](https://futureforge-ai-sage.vercel.app)
-* ⚡ **Backend API Service:** [https://futureforge-ai-s2ha.onrender.com](https://futureforge-ai-s2ha.onrender.com)
-
----
-
 ## 💻 Local Development Setup
 
 ### Prerequisites
