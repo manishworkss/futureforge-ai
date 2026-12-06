@@ -52,7 +52,7 @@ export const Profile = () => {
   const fetchProfile = async () => {
     try {
       const response = await api.get('/api/profile');
-      const data = response.data;
+      const data = response.data?.data ?? response.data;
       setProfile({
         id: data.id,
         education: data.education || '',

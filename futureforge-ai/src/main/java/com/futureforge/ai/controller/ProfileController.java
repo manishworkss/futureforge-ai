@@ -38,16 +38,16 @@ public class ProfileController {
 
     @GetMapping
     @Operation(summary = "Get current user profile")
-    public ResponseEntity<ProfileResponse> getProfile(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(profileService.getProfile(user));
+    public ResponseEntity<ApiResponse<ProfileResponse>> getProfile(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(ApiResponse.success(profileService.getProfile(user)));
     }
 
     @PutMapping
     @Operation(summary = "Create or update user profile")
-    public ResponseEntity<ProfileResponse> updateProfile(
+    public ResponseEntity<ApiResponse<ProfileResponse>> updateProfile(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ProfileRequest request) {
-        return ResponseEntity.ok(profileService.updateProfile(user, request));
+        return ResponseEntity.ok(ApiResponse.success("Profile updated", profileService.updateProfile(user, request)));
     }
 
     @PostMapping("/upload-resume")

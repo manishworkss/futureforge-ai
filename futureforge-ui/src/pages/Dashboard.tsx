@@ -29,7 +29,7 @@ export const Dashboard = () => {
     try {
       try {
         const profileRes = await api.get('/api/profile');
-        const p = profileRes.data;
+        const p = profileRes.data?.data ?? profileRes.data;
         let score = 0;
         if (p.bio) score += 20;
         if (p.education) score += 20;

@@ -157,7 +157,8 @@ class Phase2HardeningAndConcurrencyTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(valid)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.semester").value(6));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.semester").value(6));
     }
 
     @Test
