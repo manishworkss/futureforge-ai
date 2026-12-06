@@ -1,64 +1,94 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp'
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { motion } from 'framer-motion'
-import { BrainCircuit, MailCheck, ArrowRight } from 'lucide-react'
-import api from '@/lib/api'
+import { MailCheck, ArrowRight } from 'lucide-react'
+import { toast } from 'sonner'
+import api, { getApiErrorMessage } from '@/lib/api'
+
+interface OtpRouteState {
+  email?: string;
+  fullName?: string;
+  password?: string;
+}
 
 export const OtpVerification = () => {
-  const navigate = useNavigate()
-  const location = useLocation()
-  
-  const email = location.state?.email || "your email"
-  
-  const [otp, setOtp] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state as OtpRouteState | null) || null;
+  const email = state?.email || '';
+
+  const [otp, setOtp] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(60);
+
+  useEffect(() => {
+    if (!email) {
+      navigate('/auth/register', { replace: true });
+    }
+  }, [email, navigate]);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => setCooldownSeconds((c) => c - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (otp.length !== 6) return
-    
-    setIsLoading(true)
-    
+    e.preventDefault();
+    if (otp.length !== 6 || !email) return;
+
+    setIsLoading(true);
     try {
       const response = await api.post('/api/auth/verify-otp', {
         email,
         otp,
-        fullName: location.state?.fullName || '',
-        password: location.state?.password || '',
-        confirmPassword: location.state?.password || ''
+        fullName: state?.fullName || '',
+        password: state?.password || '',
+        confirmPassword: state?.password || '',
       });
-      
+
       const { token } = response.data.data;
       if (token) {
         localStorage.setItem('accessToken', token);
       }
-      
-      navigate('/dashboard')
+
+      toast.success('Account verified successfully!');
+      navigate('/dashboard', { replace: true });
     } catch (error) {
-      console.error('Failed to verify OTP', error);
-      alert('Invalid or expired verification code. Please try again.');
+      toast.error(getApiErrorMessage(error, 'Invalid or expired verification code. Please try again.'));
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
+
+  const handleResendCode = async () => {
+    if (!email || cooldownSeconds > 0 || isResending) return;
+    setIsResending(true);
+    try {
+      await api.post('/api/auth/send-otp', { email });
+      toast.success('A new verification code has been sent.');
+      setCooldownSeconds(60);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Unable to resend code right now.'));
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   return (
     <div className="relative min-h-screen w-full bg-slate-50 flex items-center justify-center p-4 sm:p-8 overflow-hidden font-sans">
-      
-      {/* Animated Background Gradients */}
       <div className="absolute top-[20%] left-[20%] w-[40%] h-[40%] rounded-full bg-cyan-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000"></div>
       <div className="absolute bottom-[20%] right-[20%] w-[40%] h-[40%] rounded-full bg-teal-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000" style={{ animationDelay: '2s' }}></div>
 
       <div className="relative w-full max-w-md bg-white/80 backdrop-blur-2xl border border-slate-200 rounded-[2.5rem] shadow-[0_0_80px_-20px_rgba(6,182,212,0.15)] overflow-hidden">
-        
         <div className="p-8 sm:p-10 flex flex-col items-center justify-center relative z-10 text-center">
-          
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, type: "spring" }}
+            transition={{ duration: 0.5, type: 'spring' }}
             className="mb-8"
           >
             <div className="relative flex items-center justify-center w-20 h-20 rounded-full bg-cyan-50 border border-cyan-100 shadow-xl mx-auto">
@@ -76,13 +106,13 @@ export const OtpVerification = () => {
           >
             <h1 className="text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">Check your email</h1>
             <p className="text-slate-500 mb-8 text-sm px-4">
-              We've sent a 6-digit verification code to <br/>
-              <strong className="text-cyan-600 font-medium">{email}</strong>
+              We've sent a 6-digit verification code to <br />
+              <strong className="text-cyan-600 font-medium">{email || 'your email'}</strong>
             </p>
           </motion.div>
 
-          <motion.form 
-            className="w-full space-y-8 flex flex-col items-center" 
+          <motion.form
+            className="w-full space-y-8 flex flex-col items-center"
             onSubmit={handleVerify}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -104,17 +134,17 @@ export const OtpVerification = () => {
               </InputOTP>
             </div>
 
-            <Button 
-              type="submit" 
-              disabled={isLoading || otp.length !== 6} 
+            <Button
+              type="submit"
+              disabled={isLoading || otp.length !== 6}
               className="w-full h-14 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-base font-semibold shadow-[0_0_20px_-5px_rgba(6,182,212,0.5)] hover:shadow-[0_0_25px_-5px_rgba(6,182,212,0.7)] transition-all group disabled:opacity-50 disabled:shadow-none"
             >
-              {isLoading ? "Verifying..." : "Verify Account"}
+              {isLoading ? 'Verifying...' : 'Verify Account'}
               {!isLoading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}
             </Button>
           </motion.form>
 
-          <motion.div 
+          <motion.div
             className="mt-8 text-center text-sm text-slate-500 flex flex-col items-center gap-4 w-full"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -122,11 +152,20 @@ export const OtpVerification = () => {
           >
             <div>
               Didn't receive the code?{' '}
-              <button className="text-cyan-600 hover:text-cyan-500 font-medium transition-colors">
-                Resend code
+              <button
+                type="button"
+                onClick={handleResendCode}
+                disabled={cooldownSeconds > 0 || isResending}
+                className="text-cyan-600 hover:text-cyan-500 font-medium transition-colors disabled:text-slate-400 disabled:cursor-not-allowed"
+              >
+                {isResending
+                  ? 'Sending...'
+                  : cooldownSeconds > 0
+                    ? `Resend in ${cooldownSeconds}s`
+                    : 'Resend code'}
               </button>
             </div>
-            
+
             <div className="w-full border-t border-slate-200 pt-4">
               <Link to="/auth/login" className="text-slate-400 hover:text-slate-600 transition-colors text-xs font-medium uppercase tracking-wider">
                 Back to login
@@ -136,7 +175,7 @@ export const OtpVerification = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default OtpVerification
+export default OtpVerification;

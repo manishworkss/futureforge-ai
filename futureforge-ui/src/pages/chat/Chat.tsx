@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useCallback, useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, User, Sparkles, Activity, Plus, MessageSquare, Trash2, History } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -35,8 +35,50 @@ export const Chat = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const handleSelectSession = useCallback(async (id: number) => {
+    setActiveSessionId(id);
+    setIsLoading(true);
+    try {
+      const response = await api.get(`/api/chat/sessions/${id}/messages`);
+      setMessages(response.data.data || []);
+    } catch {
+      toast.error('Failed to load messages');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const refreshSessions = useCallback(async () => {
+    try {
+      const response = await api.get('/api/chat/sessions');
+      setSessions(response.data.data || []);
+    } catch {
+      toast.error('Failed to load chat history');
+    }
+  }, []);
+
   useEffect(() => {
-    fetchSessions();
+    let cancelled = false;
+    api.get('/api/chat/sessions')
+      .then((response) => {
+        if (cancelled) return;
+        const data = response.data.data || [];
+        setSessions(data);
+        if (data.length > 0) {
+          const firstId = data[0].id;
+          setActiveSessionId(firstId);
+          return api.get(`/api/chat/sessions/${firstId}/messages`).then((msgRes) => {
+            if (!cancelled) setMessages(msgRes.data.data || []);
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Failed to load chat history');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -44,32 +86,6 @@ export const Chat = () => {
       bottomRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isLoading]);
-
-  const fetchSessions = async () => {
-    try {
-      const response = await api.get('/api/chat/sessions');
-      const data = response.data.data || [];
-      setSessions(data);
-      if (data.length > 0 && !activeSessionId) {
-        handleSelectSession(data[0].id);
-      }
-    } catch (error) {
-      toast.error('Failed to load chat history');
-    }
-  };
-
-  const handleSelectSession = async (id: number) => {
-    setActiveSessionId(id);
-    setIsLoading(true);
-    try {
-      const response = await api.get(`/api/chat/sessions/${id}/messages`);
-      setMessages(response.data.data || []);
-    } catch (error) {
-      toast.error('Failed to load messages');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleNewChat = () => {
     setActiveSessionId(null);
@@ -83,9 +99,9 @@ export const Chat = () => {
       if (activeSessionId === id) {
         handleNewChat();
       }
-      fetchSessions();
+      refreshSessions();
       toast.success('Session deleted');
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete session');
     }
   };
@@ -96,7 +112,7 @@ export const Chat = () => {
 
     const userMessage = input.trim();
     setInput('');
-    
+
     const tempId = Date.now();
     setMessages(prev => [...prev, {
       id: tempId,
@@ -108,20 +124,19 @@ export const Chat = () => {
     setIsLoading(true);
 
     try {
-      const response = await api.post('/api/chat/send', { 
+      const response = await api.post('/api/chat/send', {
         content: userMessage,
         sessionId: activeSessionId
       });
       const aiMessage = response.data.data;
       setMessages(prev => [...prev, aiMessage]);
-      
-      // If a new session was created, update active ID and refresh sidebar
+
       if (!activeSessionId && aiMessage.sessionId) {
         setActiveSessionId(aiMessage.sessionId);
-        fetchSessions();
+        refreshSessions();
       }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Transmission failed');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Transmission failed'));
       setMessages(prev => prev.filter(m => m.id !== tempId));
     } finally {
       setIsLoading(false);

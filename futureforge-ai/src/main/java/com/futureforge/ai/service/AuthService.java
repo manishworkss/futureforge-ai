@@ -1,6 +1,7 @@
 package com.futureforge.ai.service;
 
 import com.futureforge.ai.dto.request.LoginRequest;
+import com.futureforge.ai.dto.request.ResetPasswordRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
 import com.futureforge.ai.dto.response.AuthResponse;
 import com.futureforge.ai.entity.AuthAuditLog;
@@ -130,6 +131,32 @@ public class AuthService {
         if (user != null) {
             logAudit(user.getEmail(), "LOGOUT", ipAddress);
         }
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request, String ipAddress) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new BadRequestException("Passwords do not match");
+        }
+
+        String normalizedEmail = normalizeEmail(request.getEmail());
+        otpService.validateOtp(normalizedEmail, request.getOtp());
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new BadRequestException("Invalid password reset request"));
+
+        if (user.getProvider() != AuthProvider.LOCAL) {
+            throw new BadRequestException("This account uses Google Sign-In. Please continue with Google.");
+        }
+
+        otpService.deleteOtp(normalizedEmail);
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
+        userRepository.save(user);
+
+        authRateLimiter.clearLoginFailures(normalizedEmail, ipAddress);
+        logAudit(user.getEmail(), "PASSWORD_RESET_SUCCESS", ipAddress);
+        log.info("Password reset completed and active tokens invalidated for user: {}", user.getEmail());
     }
 
     public AuthResponse.UserResponse getCurrentUser(User user) {

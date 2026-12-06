@@ -4,9 +4,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Eye, EyeOff, Sparkles, ArrowRight, BrainCircuit } from 'lucide-react'
+import { Eye, EyeOff, Sparkles, ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
-import api from '@/lib/api'
+import { toast } from 'sonner'
+import api, { getApiErrorMessage } from '@/lib/api'
 
 export const Login = () => {
   const navigate = useNavigate();
@@ -33,8 +34,7 @@ export const Login = () => {
         navigate('/dashboard', { replace: true });
       }
     } catch (error) {
-      console.error('Login failed', error);
-      alert('Invalid email or password.');
+      toast.error(getApiErrorMessage(error, 'Invalid email or password.'));
     } finally {
       setIsLoading(false);
     }

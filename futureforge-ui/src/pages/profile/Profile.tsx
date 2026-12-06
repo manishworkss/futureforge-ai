@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
+import axios from 'axios'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -6,9 +7,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { motion } from 'framer-motion'
-import { User, Save, Target, Sparkles, GitBranch, Link as LinkIcon, Code, Globe, Upload } from 'lucide-react'
+import { User, Save, Sparkles, GitBranch, Link as LinkIcon, Code, Globe, Upload } from 'lucide-react'
 
 interface ProfileData {
   id?: number;
@@ -46,36 +47,40 @@ export const Profile = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
-    try {
-      const response = await api.get('/api/profile');
-      const data = response.data?.data ?? response.data;
-      setProfile({
-        id: data.id,
-        education: data.education || '',
-        bio: data.bio || '',
-        semester: data.semester || 0,
-        careerGoal: data.careerGoal || '',
-        interests: data.interests || [],
-        skills: data.skills || [],
-        linkedinUrl: data.linkedinUrl || '',
-        githubUrl: data.githubUrl || '',
-        leetcodeUrl: data.leetcodeUrl || '',
-        portfolioUrl: data.portfolioUrl || ''
+    let cancelled = false;
+    api.get('/api/profile')
+      .then((response) => {
+        if (cancelled) return;
+        const data = response.data?.data ?? response.data;
+        setProfile({
+          id: data.id,
+          education: data.education || '',
+          bio: data.bio || '',
+          semester: data.semester || 0,
+          careerGoal: data.careerGoal || '',
+          interests: data.interests || [],
+          skills: data.skills || [],
+          linkedinUrl: data.linkedinUrl || '',
+          githubUrl: data.githubUrl || '',
+          leetcodeUrl: data.leetcodeUrl || '',
+          portfolioUrl: data.portfolioUrl || ''
+        });
+        setSkillsInput(data.skills ? data.skills.join(', ') : '');
+        setInterestsInput(data.interests ? data.interests.join(', ') : '');
+      })
+      .catch((error) => {
+        if (!cancelled && (!axios.isAxiosError(error) || error.response?.status !== 404)) {
+          toast.error(getApiErrorMessage(error, 'Failed to load profile'));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
-      setSkillsInput(data.skills ? data.skills.join(', ') : '');
-      setInterestsInput(data.interests ? data.interests.join(', ') : '');
-    } catch (error: any) {
-      if (error.response?.status !== 404) {
-        toast.error('Failed to load profile');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -92,10 +97,10 @@ export const Profile = () => {
           'Content-Type': 'multipart/form-data'
         }
       });
-      
+
       const rawData = response.data.data;
       const parsedData = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
-      
+
       setProfile(prev => ({
         ...prev,
         bio: parsedData.bio || prev.bio,
@@ -109,25 +114,47 @@ export const Profile = () => {
         skills: parsedData.skills || prev.skills,
         interests: parsedData.interests || prev.interests,
       }));
-      
+
       if (parsedData.skills && parsedData.skills.length > 0) {
         setSkillsInput(parsedData.skills.join(', '));
       }
       if (parsedData.interests && parsedData.interests.length > 0) {
         setInterestsInput(parsedData.interests.join(', '));
       }
-      
+
       toast.success('Resume parsed successfully! Please review and sync your data.');
-    } catch (error: any) {
-      toast.error('Failed to parse resume: ' + (error.response?.data?.message || error.message));
+    } catch (error) {
+      toast.error('Failed to parse resume: ' + getApiErrorMessage(error, 'Invalid PDF'));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
+  const isValidOptionalHttpUrl = (value?: string) => {
+    if (!value || !value.trim()) return true;
+    return /^https?:\/\/.+$/i.test(value.trim());
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile.semester < 1 || profile.semester > 16) {
+      toast.error('Semester must be between 1 and 16.');
+      return;
+    }
+    const urlChecks = [
+      { label: 'LinkedIn URL', value: profile.linkedinUrl },
+      { label: 'GitHub URL', value: profile.githubUrl },
+      { label: 'LeetCode URL', value: profile.leetcodeUrl },
+      { label: 'Portfolio URL', value: profile.portfolioUrl },
+    ];
+    for (const item of urlChecks) {
+      if (!isValidOptionalHttpUrl(item.value)) {
+        toast.error(`${item.label} must start with http:// or https://`);
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
       const payload = {
@@ -135,18 +162,17 @@ export const Profile = () => {
         skills: skillsInput.split(',').map(s => s.trim()).filter(s => s !== ''),
         interests: interestsInput.split(',').map(s => s.trim()).filter(s => s !== '')
       };
-      
+
       await api.put('/api/profile', payload);
       toast.success('Profile updated successfully!');
-      
+
       setProfile(prev => ({
         ...prev,
         skills: payload.skills,
         interests: payload.interests
       }));
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.response?.data?.message || 'Failed to save profile');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to save profile'));
     } finally {
       setIsSaving(false);
     }

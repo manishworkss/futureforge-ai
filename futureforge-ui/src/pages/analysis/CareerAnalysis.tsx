@@ -3,12 +3,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { motion } from 'framer-motion'
 import { LineChart, Sparkles, Target, AlertTriangle, BookOpen, CheckCircle, ArrowRight, BrainCircuit, Trophy } from 'lucide-react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+
+interface RawCareerAnalysis {
+  id: number;
+  analysisInput?: string;
+  careerFitScore?: string;
+  analysisResult?: string;
+  strengths?: string;
+  weaknesses?: string;
+  recommendations?: string;
+}
 
 interface AnalysisResponse {
   id: number;
@@ -21,16 +30,17 @@ interface AnalysisResponse {
   learningPriorities: string[];
 }
 
-const parseAnalysisResponse = (raw: any, fallbackDomain: string = ''): AnalysisResponse => {
+const parseAnalysisResponse = (raw: RawCareerAnalysis, fallbackDomain = ''): AnalysisResponse => {
   const parseJsonArray = (str: string | undefined): string[] => {
     if (!str) return [];
     try {
       const parsed = JSON.parse(str);
-      if (Array.isArray(parsed)) return parsed;
-    } catch(e) {}
-    // Fallback: split by newline and remove bullet points
-    return typeof str === 'string' 
-      ? str.split('\n').map(s => s.replace(/^[-\*\d\.\s]+/, '').trim()).filter(Boolean) 
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      // Fallback to delimited newline split
+    }
+    return typeof str === 'string'
+      ? str.split('\n').map(s => s.replace(/^[-*\d.\s]+/, '').trim()).filter(Boolean)
       : [];
   };
 
@@ -53,36 +63,40 @@ export const CareerAnalysis = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const prefillDomain = searchParams.get('domain') || '';
-  
+
   const [data, setData] = useState<AnalysisResponse | null>(null);
   const [targetDomain, setTargetDomain] = useState(prefillDomain);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
-    fetchPastAnalyses();
-  }, []);
-
-  const fetchPastAnalyses = async () => {
-    try {
-      const response = await api.get('/api/career/analyses');
-      const analyses = response.data.data;
-      if (analyses && analyses.length > 0) {
-        if (prefillDomain) {
-          const matched = analyses.find((a: any) => a.analysisInput?.toLowerCase() === prefillDomain.toLowerCase());
-          if (matched) {
-            setData(parseAnalysisResponse(matched, prefillDomain));
-            return;
+    let cancelled = false;
+    api.get('/api/career/analyses')
+      .then((response) => {
+        if (cancelled) return;
+        const analyses = (response.data.data || []) as RawCareerAnalysis[];
+        if (analyses.length > 0) {
+          if (prefillDomain) {
+            const matched = analyses.find((a) => a.analysisInput?.toLowerCase() === prefillDomain.toLowerCase());
+            if (matched) {
+              setData(parseAnalysisResponse(matched, prefillDomain));
+              return;
+            }
           }
+          setData(parseAnalysisResponse(analyses[0]));
         }
-        setData(parseAnalysisResponse(analyses[0]));
-      }
-    } catch (error) {
-      console.error("Failed to fetch analyses", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      })
+      .catch((error) => {
+        console.error('Failed to fetch analyses', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [prefillDomain]);
 
   const handleGenerate = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -94,10 +108,10 @@ export const CareerAnalysis = () => {
     setIsGenerating(true);
     try {
       const response = await api.post('/api/career/analyze', { careerGoal: targetDomain.trim() });
-      setData(parseAnalysisResponse(response.data.data, targetDomain.trim()));
+      setData(parseAnalysisResponse(response.data.data as RawCareerAnalysis, targetDomain.trim()));
       toast.success('Career analysis generated!');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to generate analysis');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to generate analysis'));
     } finally {
       setIsGenerating(false);
     }

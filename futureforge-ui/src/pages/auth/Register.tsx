@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { Eye, EyeOff, ArrowRight, BrainCircuit, Rocket } from 'lucide-react'
+import { Eye, EyeOff, ArrowRight, Rocket } from 'lucide-react'
 import { motion } from 'framer-motion'
-import api from '@/lib/api'
+import { toast } from 'sonner'
+import api, { getApiErrorMessage } from '@/lib/api'
 
 export const Register = () => {
   const navigate = useNavigate()
@@ -19,20 +20,24 @@ export const Register = () => {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (formData.password.length < 6) {
+      toast.error('Password must be at least 6 characters.');
+      return;
+    }
     setIsLoading(true)
-    
+
     try {
       await api.post('/api/auth/send-otp', { email: formData.email });
-      navigate('/auth/otp', { 
-        state: { 
-          email: formData.email, 
-          fullName: formData.fullName, 
-          password: formData.password 
-        } 
+      toast.success('Verification code sent to your email.');
+      navigate('/auth/otp', {
+        state: {
+          email: formData.email,
+          fullName: formData.fullName,
+          password: formData.password
+        }
       });
     } catch (error) {
-      console.error('Failed to send OTP', error);
-      alert('Failed to send verification code. Please try again.');
+      toast.error(getApiErrorMessage(error, 'Failed to send verification code. Please try again.'));
     } finally {
       setIsLoading(false)
     }

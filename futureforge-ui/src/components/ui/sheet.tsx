@@ -11,9 +11,9 @@ function Sheet({ ...props }: SheetPrimitive.Root.Props) {
 
 function SheetTrigger({ asChild, children, ...props }: SheetPrimitive.Trigger.Props & { asChild?: boolean }) {
   if (asChild && React.isValidElement(children)) {
-    return <SheetPrimitive.Trigger data-slot="sheet-trigger" render={children} {...(props as any)} />
+    return <SheetPrimitive.Trigger data-slot="sheet-trigger" render={children} {...props} />
   }
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...(props as any)}>{children}</SheetPrimitive.Trigger>
+  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props}>{children}</SheetPrimitive.Trigger>
 }
 
 function SheetClose({ ...props }: SheetPrimitive.Close.Props) {

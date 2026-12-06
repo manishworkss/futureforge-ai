@@ -7,8 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Loader2, BrainCircuit, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { motion } from 'framer-motion';
-import api from '@/lib/api';
+import api, { getApiErrorMessage } from '@/lib/api';
 
 interface McqQuestion {
   question: string;
@@ -43,28 +42,30 @@ export const Assessment = () => {
   const [isEvaluating, setIsEvaluating] = useState<Record<number, boolean>>({});
   const [compilerOutputs, setCompilerOutputs] = useState<Record<number, {isCorrect: boolean, output: string, feedback: string}>>({});
 
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [score, setScore] = useState(0);
-
   useEffect(() => {
     if (!domain) {
       navigate('/roadmap');
       return;
     }
-    fetchAssessment();
-  }, [domain]);
+    let cancelled = false;
+    api.get(`/api/assessment/generate?domain=${encodeURIComponent(domain)}`)
+      .then((response) => {
+        if (!cancelled) setAssessment(response.data.data);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error('Failed to generate skill assessment.');
+          navigate('/roadmap');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
-  const fetchAssessment = async () => {
-    try {
-      const response = await api.get(`/api/assessment/generate?domain=${encodeURIComponent(domain)}`);
-      setAssessment(response.data.data);
-    } catch (error) {
-      toast.error('Failed to generate skill assessment.');
-      navigate('/roadmap');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [domain, navigate]);
 
   const handleMcqChange = (qIndex: number, optionIndex: number) => {
     setMcqAnswers((prev) => ({ ...prev, [qIndex]: optionIndex }));
@@ -100,7 +101,7 @@ export const Assessment = () => {
       }));
       toast.success('Code evaluated!');
     } catch (err) {
-      toast.error('Failed to run code.');
+      toast.error(getApiErrorMessage(err, 'Failed to run code.'));
     } finally {
       setIsEvaluating(prev => ({ ...prev, [qIndex]: false }));
     }
@@ -136,32 +137,26 @@ export const Assessment = () => {
           codingAnswers: codingList
         });
         const result = submitRes.data.data;
-        setScore(result.score);
         finalContext = result.assessmentContext;
       } else {
-        // Fallback for legacy mode
         let correct = 0;
         assessment.mcqs.forEach((q, index) => {
           if (mcqAnswers[index] === q.correctOptionIndex) {
             correct++;
           }
         });
-        setScore(correct);
         finalContext = `Assessment completed for ${domain} with score ${correct}/${assessment.mcqs.length}`;
       }
 
-      setIsSubmitted(true);
-
       // Trigger roadmap generation with verified assessment performance
-      await api.post('/api/roadmaps/generate', { 
+      await api.post('/api/roadmaps/generate', {
         targetRole: domain,
         assessmentContext: finalContext
       });
       toast.success('Roadmap generated based on your assessment!');
-      // Navigate back to roadmap with prefilled role to load it
       navigate(`/roadmap?domain=${encodeURIComponent(domain)}`);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to process assessment and generate roadmap');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to process assessment and generate roadmap'));
       setIsGeneratingRoadmap(false);
     }
   };

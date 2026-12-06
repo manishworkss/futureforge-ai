@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Login } from './pages/auth/Login'
 import { Register } from './pages/auth/Register'
 import { OtpVerification } from './pages/auth/OtpVerification'
+import { ForgotPassword } from './pages/auth/ForgotPassword'
 import { OAuth2RedirectHandler } from './pages/auth/OAuth2RedirectHandler'
 
 import { Landing } from './pages/Landing'
@@ -26,6 +27,7 @@ function App() {
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />
         <Route path="/auth/otp" element={<OtpVerification />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/oauth2/redirect" element={<OAuth2RedirectHandler />} />
         
         {/* Protected Routes */}

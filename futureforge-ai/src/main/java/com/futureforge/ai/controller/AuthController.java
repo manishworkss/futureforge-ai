@@ -1,6 +1,7 @@
 package com.futureforge.ai.controller;
 
 import com.futureforge.ai.dto.request.LoginRequest;
+import com.futureforge.ai.dto.request.ResetPasswordRequest;
 import com.futureforge.ai.dto.request.SendOtpRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
 import com.futureforge.ai.dto.response.ApiResponse;
@@ -54,6 +55,25 @@ public class AuthController {
             HttpServletRequest servletRequest) {
         AuthResponse response = authService.login(request, resolveClientIp(servletRequest));
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Send password reset OTP if account exists")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody SendOtpRequest request,
+            HttpServletRequest servletRequest) {
+        otpService.generateAndSendPasswordResetOtp(request.getEmail(), resolveClientIp(servletRequest));
+        return ResponseEntity.ok(ApiResponse.success(
+                "If an account exists for that email, a password reset code has been sent.", null));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password using verification OTP and revoke existing sessions")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request,
+            HttpServletRequest servletRequest) {
+        authService.resetPassword(request, resolveClientIp(servletRequest));
+        return ResponseEntity.ok(ApiResponse.success("Password updated successfully. Please sign in.", null));
     }
 
     @PostMapping("/logout")

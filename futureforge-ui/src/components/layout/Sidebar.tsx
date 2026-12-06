@@ -2,6 +2,7 @@ import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Compass, LayoutDashboard, Target, MessageSquare, User, LogOut, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import api from '@/lib/api'
 
 interface SidebarProps {
   className?: string;
@@ -68,10 +69,17 @@ export const Sidebar = ({ className, onNavigate }: SidebarProps) => {
       
       {/* Bottom Actions */}
       <div className="p-3 border-t border-slate-200 bg-slate-50 mt-auto shrink-0">
-        <button 
-          onClick={() => {
-            localStorage.removeItem('accessToken')
-            window.location.href = '/auth/login'
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await api.post('/api/auth/logout');
+            } catch {
+              // Ensure local session clears even if offline
+            } finally {
+              localStorage.removeItem('accessToken');
+              window.location.href = '/auth/login';
+            }
           }}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 border border-transparent hover:bg-red-50 hover:border-red-100 hover:text-red-600 transition-all duration-300 group"
         >

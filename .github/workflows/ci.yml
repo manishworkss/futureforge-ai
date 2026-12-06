@@ -40,9 +40,10 @@ jobs:
           cache: npm
           cache-dependency-path: futureforge-ui/package-lock.json
 
-      - name: Install dependencies, Type-Check & Build
+      - name: Install dependencies, Lint, Type-Check & Build
         working-directory: futureforge-ui
         run: |
           npm ci
+          npm run lint
           npx tsc -b
           npm run build

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
@@ -8,36 +8,61 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FeedbackModule } from '@/components/shared/FeedbackModule'
+
+interface RoadmapMilestoneSummary {
+  id: number;
+  weekNumber: number;
+  title: string;
+  description?: string;
+  isCompleted: boolean;
+}
+
+interface RoadmapSummary {
+  id: number;
+  title?: string;
+  targetRole: string;
+  milestones: RoadmapMilestoneSummary[];
+}
+
+interface AnalysisSummary {
+  id: number;
+  analysisInput?: string;
+  careerFitScore?: string;
+}
+
+interface ChatMessageSummary {
+  id: number;
+  role: string;
+  content: string;
+}
 
 export const Dashboard = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState(0);
-  const [activeRoadmap, setActiveRoadmap] = useState<any>(null);
-  const [latestAnalysis, setLatestAnalysis] = useState<any>(null);
-  const [recentChat, setRecentChat] = useState<any[]>([]);
+  const [activeRoadmap, setActiveRoadmap] = useState<RoadmapSummary | null>(null);
+  const [latestAnalysis, setLatestAnalysis] = useState<AnalysisSummary | null>(null);
+  const [recentChat, setRecentChat] = useState<ChatMessageSummary[]>([]);
   const [isExporting, setIsExporting] = useState(false);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       try {
         const profileRes = await api.get('/api/profile');
         const p = profileRes.data?.data ?? profileRes.data;
         let score = 0;
-        if (p.bio) score += 20;
-        if (p.education) score += 20;
-        if (p.careerGoal) score += 20;
-        if (p.interests && p.interests.length > 0) score += 20;
-        if (p.skills && p.skills.length > 0) score += 20;
+        if (p?.bio) score += 20;
+        if (p?.education) score += 20;
+        if (p?.careerGoal) score += 20;
+        if (p?.interests && p.interests.length > 0) score += 20;
+        if (p?.skills && p.skills.length > 0) score += 20;
         setProfileComplete(score);
-      } catch (e) {}
+      } catch {
+        // Profile may not be completed yet
+      }
 
       try {
         const roadmapRes = await api.get('/api/roadmaps');
@@ -46,14 +71,18 @@ export const Dashboard = () => {
           const fullRoadmap = await api.get(`/api/roadmaps/${latestId}`);
           setActiveRoadmap(fullRoadmap.data.data);
         }
-      } catch (e) {}
+      } catch {
+        // Optional widget data
+      }
 
       try {
         const analysisRes = await api.get('/api/career/analyses');
         if (analysisRes.data.data && analysisRes.data.data.length > 0) {
           setLatestAnalysis(analysisRes.data.data[0]);
         }
-      } catch (e) {}
+      } catch {
+        // Optional widget data
+      }
 
       try {
         const sessionRes = await api.get('/api/chat/sessions');
@@ -61,15 +90,20 @@ export const Dashboard = () => {
           const recentSessionId = sessionRes.data.data[0].id;
           const msgRes = await api.get(`/api/chat/sessions/${recentSessionId}/messages`);
           if (msgRes.data.data) {
-             setRecentChat(msgRes.data.data.slice(-3).reverse());
+            setRecentChat(msgRes.data.data.slice(-3).reverse());
           }
         }
-      } catch (e) {}
-
+      } catch {
+        // Optional widget data
+      }
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
   if (isLoading) {
     return (
@@ -89,12 +123,12 @@ export const Dashboard = () => {
   }
 
   let roadmapProgress = 0;
-  let nextMilestone = null;
+  let nextMilestone: RoadmapMilestoneSummary | undefined;
   if (activeRoadmap && activeRoadmap.milestones) {
-    const completed = activeRoadmap.milestones.filter((m: any) => m.isCompleted).length;
+    const completed = activeRoadmap.milestones.filter((m) => m.isCompleted).length;
     const total = activeRoadmap.milestones.length;
     roadmapProgress = total > 0 ? Math.round((completed / total) * 100) : 0;
-    nextMilestone = activeRoadmap.milestones.find((m: any) => !m.isCompleted);
+    nextMilestone = activeRoadmap.milestones.find((m) => !m.isCompleted);
   }
 
   const handleDownloadReport = async () => {
@@ -111,8 +145,8 @@ export const Dashboard = () => {
       link.remove();
       window.URL.revokeObjectURL(url);
       toast.success("Career Report downloaded successfully!");
-    } catch (e: any) {
-      toast.error("Failed to download report. Ensure you have run a career analysis!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to download report. Ensure you have run a career analysis!"));
     } finally {
       setIsExporting(false);
     }
@@ -240,7 +274,7 @@ export const Dashboard = () => {
                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${latestAnalysis ? 'bg-blue-500' : 'bg-slate-300'}`}></span>
                   </span>
                   <span>
-                    {latestAnalysis ? <span className="text-blue-600 font-medium">Target: {latestAnalysis.targetDomain}</span> : "Run analysis"}
+                    {latestAnalysis ? <span className="text-blue-600 font-medium">Target: {latestAnalysis.analysisInput || 'Career Goal'}</span> : "Run analysis"}
                   </span>
                 </div>
               </CardContent>

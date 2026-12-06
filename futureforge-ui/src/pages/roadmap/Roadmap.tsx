@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { motion } from 'framer-motion'
-import { Map, Sparkles, MapPin, CheckCircle2, Circle, ArrowRight, BrainCircuit, ExternalLink } from 'lucide-react'
+import { Map, Sparkles, MapPin, CheckCircle2, Circle, ArrowRight, BrainCircuit, ExternalLink, Trash2, FileDown } from 'lucide-react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 
 interface Milestone {
@@ -25,6 +24,7 @@ interface RoadmapResponse {
   targetRole: string;
   title?: string;
   description?: string;
+  status?: string;
   estimatedWeeks?: number;
   difficultyLevel?: string;
   milestones: Milestone[];
@@ -60,29 +60,39 @@ export const Roadmap = () => {
   const navigate = useNavigate();
   const prefillRole = searchParams.get('domain') || '';
   
+  const [roadmapsList, setRoadmapsList] = useState<RoadmapResponse[]>([]);
   const [data, setData] = useState<RoadmapResponse | null>(null);
   const [targetRole, setTargetRole] = useState(prefillRole);
   const [isLoading, setIsLoading] = useState(true);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [expandedResources, setExpandedResources] = useState<number[]>([]);
 
   const toggleResources = (id: number) => {
-    setExpandedResources(prev => 
+    setExpandedResources(prev =>
       prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
     );
   };
 
-  useEffect(() => {
-    fetchPastRoadmaps();
-  }, [prefillRole]);
+  const fetchRoadmapById = useCallback(async (id: number) => {
+    try {
+      const response = await api.get(`/api/roadmaps/${id}`);
+      setData(response.data.data);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to load roadmap details'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-  const fetchPastRoadmaps = async () => {
+  const fetchPastRoadmaps = useCallback(async () => {
     try {
       const response = await api.get('/api/roadmaps');
-      const roadmaps = response.data.data;
-      if (roadmaps && roadmaps.length > 0) {
+      const roadmaps = (response.data.data || []) as RoadmapResponse[];
+      setRoadmapsList(roadmaps);
+      if (roadmaps.length > 0) {
         if (prefillRole) {
-          const matched = roadmaps.find((r: any) => r.targetRole.toLowerCase() === prefillRole.toLowerCase());
+          const matched = roadmaps.find((r) => r.targetRole.toLowerCase() === prefillRole.toLowerCase());
           if (matched) {
             await fetchRoadmapById(matched.id);
             return;
@@ -95,33 +105,94 @@ export const Roadmap = () => {
         }
         await fetchRoadmapById(roadmaps[0].id);
       } else {
+        setData(null);
         setIsLoading(false);
       }
-    } catch (error) {
+    } catch {
       setIsLoading(false);
     }
-  };
+  }, [fetchRoadmapById, prefillRole]);
 
-  const fetchRoadmapById = async (id: number) => {
-    try {
-      const response = await api.get(`/api/roadmaps/${id}`);
-      setData(response.data.data);
-    } catch (error) {
-      toast.error('Failed to load roadmap details');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/api/roadmaps')
+      .then(async (response) => {
+        if (cancelled) return;
+        const roadmaps = (response.data.data || []) as RoadmapResponse[];
+        setRoadmapsList(roadmaps);
+        if (roadmaps.length > 0) {
+          if (prefillRole) {
+            const matched = roadmaps.find((r) => r.targetRole.toLowerCase() === prefillRole.toLowerCase());
+            if (matched) {
+              const detailRes = await api.get(`/api/roadmaps/${matched.id}`);
+              if (!cancelled) setData(detailRes.data.data);
+              return;
+            } else {
+              setData(null);
+              setTargetRole(prefillRole);
+              return;
+            }
+          }
+          const detailRes = await api.get(`/api/roadmaps/${roadmaps[0].id}`);
+          if (!cancelled) setData(detailRes.data.data);
+        } else {
+          setData(null);
+        }
+      })
+      .catch(() => {
+        // Initial load failure leaves empty state
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
-  const handleGenerate = async (e?: React.FormEvent) => {
+    return () => {
+      cancelled = true;
+    };
+  }, [prefillRole]);
+
+  const handleGenerate = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!targetRole.trim()) {
       toast.error('Please enter a target role');
       return;
     }
 
-    // Route to diagnostic assessment for calibrated roadmap generation
     navigate(`/roadmap/assessment?domain=${encodeURIComponent(targetRole.trim())}`);
+  };
+
+  const handleDeleteRoadmap = async () => {
+    if (!data || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/api/roadmaps/${data.id}`);
+      toast.success('Roadmap deleted');
+      await fetchPastRoadmaps();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to delete roadmap'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setIsExporting(true);
+    try {
+      const response = await api.get('/api/export/career-report', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'FutureForge_Career_Report.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Career report PDF downloaded');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to export career report'));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const toggleMilestone = async (milestoneId: number) => {
@@ -130,7 +201,7 @@ export const Roadmap = () => {
       const response = await api.patch(`/api/roadmaps/${data.id}/milestones/${milestoneId}`);
       setData(response.data.data);
     } catch (error) {
-      toast.error('Failed to update milestone status');
+      toast.error(getApiErrorMessage(error, 'Failed to update milestone status'));
     }
   };
 
@@ -179,8 +250,8 @@ export const Roadmap = () => {
                 onChange={(e) => setTargetRole(e.target.value)}
                 className="bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 h-12 rounded-xl focus-visible:ring-cyan-500"
               />
-              <Button type="submit" disabled={isGenerating} className="w-full sm:w-auto h-12 px-8 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold shadow-[0_0_15px_-5px_rgba(6,182,212,0.5)] transition-all shrink-0">
-                {isGenerating ? "Mapping..." : "Map Journey"}
+              <Button type="submit" className="w-full sm:w-auto h-12 px-8 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold shadow-[0_0_15px_-5px_rgba(6,182,212,0.5)] transition-all shrink-0">
+                Map Journey
               </Button>
             </form>
           </div>
@@ -199,14 +270,32 @@ export const Roadmap = () => {
       {/* Top Banner / Roadmap Control Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200 shadow-sm">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-600 bg-cyan-50 px-2.5 py-1 rounded-full border border-cyan-100">
-              Active Curriculum
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+              data.status === 'COMPLETED'
+                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                : 'text-cyan-600 bg-cyan-50 border-cyan-100'
+            }`}>
+              {data.status === 'COMPLETED' ? 'Completed Curriculum' : 'Active Curriculum'}
             </span>
             {data.difficultyLevel && (
               <Badge variant="outline" className="text-xs">
                 {data.difficultyLevel}
               </Badge>
+            )}
+            {roadmapsList.length > 1 && (
+              <select
+                aria-label="Switch saved roadmap"
+                value={data.id}
+                onChange={(e) => fetchRoadmapById(Number(e.target.value))}
+                className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700"
+              >
+                {roadmapsList.map((rm) => (
+                  <option key={rm.id} value={rm.id}>
+                    {rm.title || rm.targetRole}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
@@ -217,21 +306,39 @@ export const Roadmap = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <Button 
+        <div className="flex flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
+          <Button
+            onClick={handleExportPdf}
+            disabled={isExporting}
+            variant="outline"
+            className="border-slate-200 text-slate-700 hover:bg-slate-50 gap-2 h-10"
+          >
+            <FileDown className="w-4 h-4 text-cyan-600" />
+            {isExporting ? 'Exporting...' : 'PDF Report'}
+          </Button>
+          <Button
             onClick={() => navigate(`/roadmap/assessment?domain=${encodeURIComponent(data.targetRole)}`)}
             variant="outline"
-            className="border-slate-200 text-slate-700 hover:bg-slate-50 gap-2 h-11"
+            className="border-slate-200 text-slate-700 hover:bg-slate-50 gap-2 h-10"
           >
             <BrainCircuit className="w-4 h-4 text-cyan-600" />
             Retake Assessment
           </Button>
-          <Button 
+          <Button
             onClick={() => navigate('/chat')}
-            className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 h-11 shadow-sm"
+            className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 h-10 shadow-sm"
           >
             <Sparkles className="w-4 h-4" />
             Ask Oracle Mentor
+          </Button>
+          <Button
+            onClick={handleDeleteRoadmap}
+            disabled={isDeleting}
+            variant="outline"
+            title="Delete Roadmap"
+            className="border-red-200 text-red-600 hover:bg-red-50 h-10 px-3"
+          >
+            <Trash2 className="w-4 h-4" />
           </Button>
         </div>
       </div>

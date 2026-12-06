@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
+import axios from 'axios'
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
-import api from '@/lib/api'
+import api, { getApiErrorMessage } from '@/lib/api'
 import { motion } from 'framer-motion'
-import { Compass, Sparkles, CheckCircle2, TrendingUp, AlertCircle, ArrowRight } from 'lucide-react'
+import { Compass, Sparkles, TrendingUp, AlertCircle, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 interface RecommendedDomain {
@@ -32,21 +33,24 @@ export const DomainRecommendation = () => {
   const [hasProfileContext, setHasProfileContext] = useState(true);
 
   useEffect(() => {
-    fetchLatestRecommendation();
-  }, []);
+    let cancelled = false;
+    api.get('/api/domains/latest')
+      .then((response) => {
+        if (!cancelled) setData(response.data.data);
+      })
+      .catch((error) => {
+        if (!cancelled && axios.isAxiosError(error) && error.response?.status === 404) {
+          setData(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
-  const fetchLatestRecommendation = async () => {
-    try {
-      const response = await api.get('/api/domains/latest');
-      setData(response.data.data);
-    } catch (error: any) {
-      if (error.response?.status === 404) {
-        setData(null);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -54,12 +58,12 @@ export const DomainRecommendation = () => {
       const response = await api.post('/api/domains/recommend');
       setData(response.data.data);
       toast.success('New domain recommendations generated!');
-    } catch (error: any) {
-      if (error.response?.status === 400) {
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
         setHasProfileContext(false);
         toast.error('Incomplete profile. Please add skills and goals first.');
       } else {
-        toast.error('Failed to generate recommendations');
+        toast.error(getApiErrorMessage(error, 'Failed to generate recommendations'));
       }
     } finally {
       setIsGenerating(false);

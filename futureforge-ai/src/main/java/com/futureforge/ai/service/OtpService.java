@@ -1,6 +1,8 @@
 package com.futureforge.ai.service;
 
 import com.futureforge.ai.entity.OTPVerification;
+import com.futureforge.ai.entity.User;
+import com.futureforge.ai.entity.enums.AuthProvider;
 import com.futureforge.ai.exception.BadRequestException;
 import com.futureforge.ai.exception.TooManyRequestsException;
 import com.futureforge.ai.repository.OTPVerificationRepository;
@@ -70,6 +72,54 @@ public class OtpService {
         }
 
         // Remove older OTP records for this email
+        otpRepository.deleteByEmail(normalizedEmail);
+
+        String rawOtp = String.format("%06d", secureRandom.nextInt(1_000_000));
+        String hashedOtp = hashOtp(normalizedEmail, rawOtp);
+
+        OTPVerification verification = OTPVerification.builder()
+                .email(normalizedEmail)
+                .otp(hashedOtp)
+                .expiresAt(LocalDateTime.now().plusMinutes(5))
+                .build();
+
+        otpRepository.save(verification);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    emailService.sendOtpEmail(normalizedEmail, rawOtp);
+                }
+            });
+        } else {
+            emailService.sendOtpEmail(normalizedEmail, rawOtp);
+        }
+    }
+
+    @Transactional
+    public void generateAndSendPasswordResetOtp(String email, String clientIp) {
+        String normalizedEmail = normalizeEmail(email);
+
+        Optional<OTPVerification> latestOpt = otpRepository.findTopByEmailOrderByCreatedAtDesc(normalizedEmail);
+        if (latestOpt.isPresent()) {
+            OTPVerification latest = latestOpt.get();
+            if (latest.getCreatedAt() != null
+                    && latest.getCreatedAt().isAfter(LocalDateTime.now().minusSeconds(OTP_COOLDOWN_SECONDS))) {
+                throw new TooManyRequestsException("Please wait 60 seconds before requesting another verification code.");
+            }
+        }
+
+        if (authRateLimiter != null) {
+            authRateLimiter.checkAndRecordOtpRequest(normalizedEmail, clientIp);
+        }
+
+        Optional<User> userOpt = userRepository.findByEmail(normalizedEmail);
+        if (userOpt.isEmpty() || userOpt.get().getProvider() != AuthProvider.LOCAL) {
+            // Silent return avoids leaking whether an email or SSO account exists
+            return;
+        }
+
         otpRepository.deleteByEmail(normalizedEmail);
 
         String rawOtp = String.format("%06d", secureRandom.nextInt(1_000_000));

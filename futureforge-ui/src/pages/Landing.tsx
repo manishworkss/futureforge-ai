@@ -3,47 +3,31 @@ import { motion, type Variants } from 'framer-motion'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Link } from 'react-router-dom'
-import { 
-  Compass, 
-  Target, 
-  Sparkles, 
-  Bot, 
-  ArrowRight, 
-  CheckCircle2, 
-  Star, 
-  Zap, 
-  TrendingUp, 
-  Terminal, 
-  FileText, 
-  BrainCircuit, 
-  Code2, 
-  ShieldCheck, 
-  Layers, 
-  Activity, 
-  Award, 
-  ChevronRight, 
-  Check, 
-  Lock, 
-  Cpu, 
-  BarChart3 
+import {
+  Compass,
+  Target,
+  Sparkles,
+  Bot,
+  ArrowRight,
+  CheckCircle2,
+  Star,
+  Zap,
+  FileText,
+  BrainCircuit,
+  ShieldCheck,
+  Layers,
+  Activity,
+  Award,
+  ChevronRight,
+  Lock,
+  Cpu
 } from 'lucide-react'
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-}
-
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.12
-    }
-  }
 }
 
 export const Landing = () => {
