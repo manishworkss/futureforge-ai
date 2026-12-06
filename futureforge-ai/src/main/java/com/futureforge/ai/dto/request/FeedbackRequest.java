@@ -1,4 +1,4 @@
-package com.futureforge.ai.dto;
+package com.futureforge.ai.dto.request;
 
 import lombok.Data;
 

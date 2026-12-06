@@ -313,9 +313,9 @@ export const Chat = () => {
                         )}
                       </div>
                       
-                      <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%]`}>
+                      <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] min-w-0`}>
                         <div 
-                          className={`px-6 py-4 text-[15px] leading-relaxed shadow-sm border backdrop-blur-md overflow-hidden break-words ${
+                          className={`max-w-full px-6 py-4 text-[15px] leading-relaxed shadow-sm border backdrop-blur-md overflow-hidden break-words ${
                             isUser 
                               ? 'bg-cyan-600/90 text-white rounded-[1.5rem] rounded-br-sm border-cyan-500/50' 
                               : 'bg-white/80 text-slate-800 rounded-[1.5rem] rounded-bl-sm border-slate-200'

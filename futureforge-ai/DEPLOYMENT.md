@@ -50,9 +50,9 @@ You MUST configure the following environment variables in your deployment dashbo
 
 | Variable | Description | Example |
 |---|---|---|
-| `VITE_API_BASE_URL` | Production Backend URL | `https://futureforge-api.onrender.com` |
+| `VITE_API_URL` | Production Backend URL | `https://futureforge-api.onrender.com` |
 
-> **Note:** Ensure you update the `axios` instance in `src/lib/api.ts` to use `import.meta.env.VITE_API_BASE_URL` instead of `http://localhost:8080`.
+> **Note:** `src/lib/api.ts` reads `import.meta.env.VITE_API_URL` and falls back to `http://localhost:8080` in local development.
 
 ---
 

@@ -340,14 +340,14 @@ export const Dashboard = () => {
                   <div className="space-y-4 flex-1 mt-2">
                     {recentChat.map((msg, i) => (
                       <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100">
-                        <div className={`mt-0.5 flex-shrink-0 rounded-full p-1.5 ${msg.role === 'AI' ? 'bg-blue-100 text-blue-600' : 'bg-slate-200 text-slate-600'}`}>
-                          {msg.role === 'AI' ? <Sparkles className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                        <div className={`mt-0.5 flex-shrink-0 rounded-full p-1.5 ${msg.role !== 'USER' ? 'bg-blue-100 text-blue-600' : 'bg-slate-200 text-slate-600'}`}>
+                          {msg.role !== 'USER' ? <Sparkles className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0 flex-1">
                           <p className="text-xs font-semibold text-slate-500">
-                            {msg.role === 'AI' ? 'AI' : 'You'}
+                            {msg.role !== 'USER' ? 'Oracle AI' : 'You'}
                           </p>
-                          <p className="text-sm text-slate-700 line-clamp-2 leading-snug">
+                          <p className="text-sm text-slate-700 line-clamp-2 leading-snug break-words">
                             {msg.content}
                           </p>
                         </div>

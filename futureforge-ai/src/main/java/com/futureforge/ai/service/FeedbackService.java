@@ -1,6 +1,6 @@
 package com.futureforge.ai.service;
 
-import com.futureforge.ai.dto.FeedbackRequest;
+import com.futureforge.ai.dto.request.FeedbackRequest;
 import com.futureforge.ai.entity.Feedback;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.repository.FeedbackRepository;
