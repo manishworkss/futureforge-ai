@@ -1,5 +1,6 @@
 package com.futureforge.ai.config;
 
+import com.futureforge.ai.repository.RevokedTokenRepository;
 import com.futureforge.ai.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,8 +22,11 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    public static final String AUTH_ERROR_ATTR = "futureforge.auth.error";
+
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
+    private final RevokedTokenRepository revokedTokenRepository;
 
     @Override
     protected void doFilterInternal(
@@ -39,13 +43,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            final String jwt = authHeader.substring(7);
+            final String jwt = authHeader.substring(7).trim();
+            if (jwt.isEmpty()) {
+                request.setAttribute(AUTH_ERROR_ATTR, "Invalid or expired authentication token");
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            final String jti = jwtService.extractJti(jwt);
+            if (jti != null && revokedTokenRepository.existsByJti(jti)) {
+                request.setAttribute(AUTH_ERROR_ATTR, "Authentication token has been revoked");
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             final String userEmail = jwtService.extractUsername(jwt);
 
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-                if (jwtService.isTokenValid(jwt, userDetails)) {
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()
+                        && jwtService.isTokenValid(jwt, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
@@ -56,11 +74,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             new WebAuthenticationDetailsSource().buildDetails(request)
                     );
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    request.setAttribute(AUTH_ERROR_ATTR, "Invalid or expired authentication token");
                 }
             }
         } catch (Exception e) {
-            // Token is invalid — continue without authentication
-            logger.error("JWT Authentication failed: " + e.getMessage());
+            SecurityContextHolder.clearContext();
+            request.setAttribute(AUTH_ERROR_ATTR, "Invalid or expired authentication token");
+            logger.warn("JWT Authentication failed: " + e.getMessage());
         }
 
         filterChain.doFilter(request, response);

@@ -7,12 +7,16 @@ import com.futureforge.ai.entity.ChatMessage;
 import com.futureforge.ai.entity.ChatSession;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.entity.enums.MessageRole;
+import com.futureforge.ai.exception.ForbiddenException;
+import com.futureforge.ai.exception.ResourceNotFoundException;
 import com.futureforge.ai.repository.ChatMessageRepository;
 import com.futureforge.ai.repository.ChatSessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,57 +27,62 @@ public class ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatSessionRepository chatSessionRepository;
     private final AiOrchestrationService aiOrchestrationService;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public ChatMessageResponse sendMessage(User user, ChatMessageRequest request) {
-        ChatSession session;
-        if (request.getSessionId() == null) {
-            String title = request.getContent().length() > 30 
-                    ? request.getContent().substring(0, 30) + "..." 
-                    : request.getContent();
-            session = ChatSession.builder()
-                    .user(user)
-                    .title(title)
-                    .build();
-            session = chatSessionRepository.save(session);
-        } else {
-            session = chatSessionRepository.findById(request.getSessionId())
-                    .orElseThrow(() -> new IllegalArgumentException("Chat session not found"));
-            if (!session.getUser().getId().equals(user.getId())) {
-                throw new IllegalArgumentException("Unauthorized");
+        // Step 1: Short transaction to validate ownership, create session if new, and save user message
+        Long sessionId = transactionTemplate.execute(status -> {
+            ChatSession session;
+            if (request.getSessionId() == null) {
+                String content = request.getContent();
+                String title = content.length() > 30 ? content.substring(0, 30) + "..." : content;
+                session = chatSessionRepository.save(ChatSession.builder()
+                        .user(user)
+                        .title(title)
+                        .build());
+            } else {
+                session = chatSessionRepository.findById(request.getSessionId())
+                        .orElseThrow(() -> new ResourceNotFoundException("ChatSession", "id", request.getSessionId()));
+                if (!session.getUser().getId().equals(user.getId())) {
+                    throw new ForbiddenException("You do not have access to this chat session");
+                }
             }
-        }
 
-        // Save user message
-        ChatMessage userMsg = ChatMessage.builder()
-                .user(user)
-                .chatSession(session)
-                .role(MessageRole.USER)
-                .content(request.getContent())
-                .build();
-        chatMessageRepository.save(userMsg);
+            ChatMessage userMsg = ChatMessage.builder()
+                    .user(user)
+                    .chatSession(session)
+                    .role(MessageRole.USER)
+                    .content(request.getContent())
+                    .build();
+            chatMessageRepository.save(userMsg);
+            return session.getId();
+        });
 
-        // Get AI response
-        String aiResponse = aiOrchestrationService.generateMentorChatResponse(user, session.getId());
+        // Step 2: Execute external AI HTTP call outside any database transaction
+        String aiResponse = aiOrchestrationService.generateMentorChatResponse(user, sessionId);
 
-        // Save AI message
-        ChatMessage aiMsg = ChatMessage.builder()
-                .user(user)
-                .chatSession(session)
-                .role(MessageRole.ASSISTANT)
-                .content(aiResponse)
-                .build();
-        chatMessageRepository.save(aiMsg);
+        // Step 3: Short transaction to persist AI reply and advance session updatedAt
+        return transactionTemplate.execute(status -> {
+            ChatSession session = chatSessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatSession", "id", sessionId));
 
-        // Update session updatedAt timestamp
-        chatSessionRepository.save(session);
+            ChatMessage aiMsg = ChatMessage.builder()
+                    .user(user)
+                    .chatSession(session)
+                    .role(MessageRole.ASSISTANT)
+                    .content(aiResponse)
+                    .build();
+            aiMsg = chatMessageRepository.save(aiMsg);
 
-        return mapToResponse(aiMsg);
+            session.setUpdatedAt(LocalDateTime.now());
+            chatSessionRepository.save(session);
+
+            return mapToResponse(aiMsg);
+        });
     }
 
     @Transactional
     public List<ChatSessionResponse> getUserSessions(User user) {
-        // Migrate legacy messages if any
         List<ChatMessage> legacyMessages = chatMessageRepository.findByUserIdAndChatSessionIsNullOrderByCreatedAtAsc(user.getId());
         if (!legacyMessages.isEmpty()) {
             ChatSession legacySession = ChatSession.builder()
@@ -101,11 +110,11 @@ public class ChatService {
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> getSessionMessages(User user, Long sessionId) {
         ChatSession session = chatSessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("ChatSession", "id", sessionId));
         if (!session.getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("Unauthorized");
+            throw new ForbiddenException("You do not have access to this chat session");
         }
-        
+
         List<ChatMessage> messages = chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(sessionId);
         return messages.stream()
                 .map(this::mapToResponse)
@@ -115,9 +124,9 @@ public class ChatService {
     @Transactional
     public void deleteSession(User user, Long sessionId) {
         ChatSession session = chatSessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("ChatSession", "id", sessionId));
         if (!session.getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("Unauthorized");
+            throw new ForbiddenException("You do not have access to this chat session");
         }
         chatSessionRepository.delete(session);
     }
@@ -125,7 +134,6 @@ public class ChatService {
     @Transactional
     public void clearChatHistory(User user) {
         chatMessageRepository.deleteByUserId(user.getId());
-        // Since session has cascade ALL on messages, we should delete sessions too
         List<ChatSession> sessions = chatSessionRepository.findByUserIdOrderByUpdatedAtDesc(user.getId());
         chatSessionRepository.deleteAll(sessions);
     }

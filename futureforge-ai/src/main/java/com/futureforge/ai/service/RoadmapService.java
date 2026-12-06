@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,8 +30,8 @@ public class RoadmapService {
     private final RoadmapMilestoneRepository milestoneRepository;
     private final AiOrchestrationService aiOrchestrationService;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public RoadmapResponse generateRoadmap(User user, RoadmapRequest request) {
         String preferences = "";
         if (request.getCurrentSkillLevel() != null) {
@@ -94,12 +95,13 @@ public class RoadmapService {
             roadmap.setEstimatedWeeks(request.getDesiredWeeks() != null ? request.getDesiredWeeks() : 12);
         }
 
-        roadmap = roadmapRepository.save(roadmap);
-        log.info("Roadmap saved with id: {} and {} milestones", roadmap.getId(), roadmap.getMilestones().size());
+        Roadmap savedRoadmap = transactionTemplate.execute(status -> roadmapRepository.save(roadmap));
+        log.info("Roadmap saved with id: {} and {} milestones", savedRoadmap.getId(), savedRoadmap.getMilestones().size());
 
-        return mapToResponse(roadmap);
+        return mapToResponse(savedRoadmap);
     }
 
+    @Transactional(readOnly = true)
     public List<RoadmapResponse> getUserRoadmaps(User user) {
         return roadmapRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
@@ -107,8 +109,9 @@ public class RoadmapService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public RoadmapResponse getRoadmapById(User user, Long roadmapId) {
-        Roadmap roadmap = roadmapRepository.findById(roadmapId)
+        Roadmap roadmap = roadmapRepository.findWithMilestonesById(roadmapId)
                 .orElseThrow(() -> new ResourceNotFoundException("Roadmap", "id", roadmapId));
 
         if (!roadmap.getUser().getId().equals(user.getId())) {
@@ -134,14 +137,16 @@ public class RoadmapService {
             throw new ResourceNotFoundException("Milestone", "id", milestoneId);
         }
 
-        milestone.setIsCompleted(!milestone.getIsCompleted());
+        milestone.setIsCompleted(!Boolean.TRUE.equals(milestone.getIsCompleted()));
         milestoneRepository.save(milestone);
 
-        // Check if all milestones are completed
-        boolean allCompleted = roadmap.getMilestones().stream()
-                .allMatch(RoadmapMilestone::getIsCompleted);
-        if (allCompleted) {
-            roadmap.setStatus(RoadmapStatus.COMPLETED);
+        // Sync roadmap status with milestone completion state
+        boolean allCompleted = !roadmap.getMilestones().isEmpty()
+                && roadmap.getMilestones().stream()
+                        .allMatch(m -> Boolean.TRUE.equals(m.getIsCompleted()));
+        RoadmapStatus targetStatus = allCompleted ? RoadmapStatus.COMPLETED : RoadmapStatus.ACTIVE;
+        if (roadmap.getStatus() != RoadmapStatus.ARCHIVED && roadmap.getStatus() != targetStatus) {
+            roadmap.setStatus(targetStatus);
             roadmapRepository.save(roadmap);
         }
 

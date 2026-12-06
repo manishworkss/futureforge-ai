@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
 
 spring:
   application:
@@ -7,7 +8,7 @@ spring:
   config:
     import: optional:file:.env[.properties],optional:file:futureforge-ai/.env[.properties],optional:file:../.env[.properties]
   profiles:
-    include: local
+    default: local
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/futureforge_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
@@ -16,6 +17,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
     show-sql: false
@@ -23,6 +25,9 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
+
+  flyway:
+    enabled: false
 
   jackson:
     serialization:
@@ -69,6 +74,9 @@ groq:
     model: ${GROQ_MODEL:openai/gpt-oss-120b}
     max-tokens: 4096
     temperature: 0.7
+    timeout-seconds: 45
+    max-retries: 2
+    retry-backoff-ms: 750
 
 # Swagger
 springdoc:
@@ -82,5 +90,5 @@ springdoc:
 # Logging
 logging:
   level:
-    com.futureforge.ai: DEBUG
+    com.futureforge.ai: INFO
     org.springframework.security: INFO

@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,8 +25,8 @@ public class CareerAnalysisService {
     private final CareerAnalysisRepository analysisRepository;
     private final AiOrchestrationService aiOrchestrationService;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public CareerAnalysisResponse analyzeCareer(User user, CareerAnalysisRequest request) {
         String careerGoal = request.getCareerGoal();
         if (request.getAdditionalContext() != null && !request.getAdditionalContext().isEmpty()) {
@@ -33,16 +34,15 @@ public class CareerAnalysisService {
         }
 
         log.info("Running career analysis for user: {}", user.getEmail());
+        // Perform AI call outside any database transaction so DB connections stay free
         String aiResponse = aiOrchestrationService.generateCareerAnalysis(user, careerGoal);
 
-        // Parse the AI response
         CareerAnalysis analysis = CareerAnalysis.builder()
                 .user(user)
                 .analysisInput(careerGoal)
                 .build();
 
         try {
-            // Try to parse as JSON
             String jsonContent = extractJson(aiResponse);
             JsonNode json = objectMapper.readTree(jsonContent);
 
@@ -52,17 +52,17 @@ public class CareerAnalysisService {
             analysis.setWeaknesses(getJsonText(json, "weaknesses"));
             analysis.setRecommendations(getJsonText(json, "recommendations"));
         } catch (Exception e) {
-            // If JSON parsing fails, store raw response
             log.warn("Failed to parse AI response as JSON, storing raw: {}", e.getMessage());
             analysis.setAnalysisResult(aiResponse);
         }
 
-        analysis = analysisRepository.save(analysis);
-        log.info("Career analysis saved with id: {}", analysis.getId());
+        CareerAnalysis saved = transactionTemplate.execute(status -> analysisRepository.save(analysis));
+        log.info("Career analysis saved with id: {}", saved.getId());
 
-        return mapToResponse(analysis);
+        return mapToResponse(saved);
     }
 
+    @Transactional(readOnly = true)
     public List<CareerAnalysisResponse> getUserAnalyses(User user) {
         return analysisRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
@@ -70,6 +70,7 @@ public class CareerAnalysisService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public CareerAnalysisResponse getAnalysisById(User user, Long analysisId) {
         CareerAnalysis analysis = analysisRepository.findById(analysisId)
                 .orElseThrow(() -> new ResourceNotFoundException("Career Analysis", "id", analysisId));

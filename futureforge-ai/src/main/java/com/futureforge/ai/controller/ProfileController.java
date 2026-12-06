@@ -4,6 +4,7 @@ import com.futureforge.ai.dto.request.ProfileRequest;
 import com.futureforge.ai.dto.response.ApiResponse;
 import com.futureforge.ai.dto.response.ProfileResponse;
 import com.futureforge.ai.entity.User;
+import com.futureforge.ai.exception.BadRequestException;
 import com.futureforge.ai.service.AiOrchestrationService;
 import com.futureforge.ai.service.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,12 +20,18 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
 @RestController
 @RequestMapping("/api/profile")
 @RequiredArgsConstructor
 @Tag(name = "Profile", description = "Profile Management API")
 @SecurityRequirement(name = "bearerAuth")
 public class ProfileController {
+
+    private static final long MAX_RESUME_BYTES = 5 * 1024 * 1024; // 5 MB
+    private static final int MAX_RESUME_TEXT_CHARS = 15_000;
 
     private final ProfileService profileService;
     private final AiOrchestrationService aiOrchestrationService;
@@ -49,21 +56,40 @@ public class ProfileController {
             @AuthenticationPrincipal User user,
             @RequestParam("file") MultipartFile file) {
 
-        try {
-            if (file.isEmpty()) {
-                throw new RuntimeException("File is empty");
-            }
-
-            // Extract text using PDFBox
-            try (PDDocument document = Loader.loadPDF(file.getBytes())) {
-                PDFTextStripper stripper = new PDFTextStripper();
-                String text = stripper.getText(document);
-
-                String extractedJson = aiOrchestrationService.parseResumeToProfile(text);
-                return ResponseEntity.ok(ApiResponse.success("Resume parsed successfully", extractedJson));
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to process resume: " + e.getMessage());
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Resume PDF file is required");
         }
+        if (file.getSize() > MAX_RESUME_BYTES) {
+            throw new BadRequestException("Resume file size must not exceed 5 MB");
+        }
+
+        byte[] fileBytes;
+        try {
+            fileBytes = file.getBytes();
+        } catch (IOException e) {
+            throw new BadRequestException("Unable to read uploaded file");
+        }
+
+        if (fileBytes.length < 5 || !"%PDF-".equals(new String(fileBytes, 0, 5, StandardCharsets.US_ASCII))) {
+            throw new BadRequestException("Uploaded file is not a valid PDF document");
+        }
+
+        String text;
+        try (PDDocument document = Loader.loadPDF(fileBytes)) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            text = stripper.getText(document);
+        } catch (IOException e) {
+            throw new BadRequestException("Malformed or encrypted PDF document");
+        }
+
+        if (text == null || text.isBlank()) {
+            throw new BadRequestException("No readable text found inside the uploaded PDF");
+        }
+        if (text.length() > MAX_RESUME_TEXT_CHARS) {
+            text = text.substring(0, MAX_RESUME_TEXT_CHARS);
+        }
+
+        String extractedJson = aiOrchestrationService.parseResumeToProfile(text);
+        return ResponseEntity.ok(ApiResponse.success("Resume parsed successfully", extractedJson));
     }
 }

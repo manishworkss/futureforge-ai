@@ -6,10 +6,11 @@ export const OAuth2RedirectHandler = () => {
   const location = useLocation()
 
   useEffect(() => {
-    // Parse query parameters
-    const params = new URLSearchParams(location.search)
-    const token = params.get('token')
-    const error = params.get('error')
+    // Parse URL fragment first (preferred) with query fallback
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''))
+    const searchParams = new URLSearchParams(location.search)
+    const token = hashParams.get('token') || searchParams.get('token')
+    const error = hashParams.get('error') || searchParams.get('error')
 
     if (token) {
       // Save token (e.g., localStorage or Context)

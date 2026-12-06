@@ -21,7 +21,7 @@ public class OTPVerification {
     @Column(nullable = false, length = 150)
     private String email;
 
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 128)
     private String otp;
 
     @Column(name = "expires_at", nullable = false)

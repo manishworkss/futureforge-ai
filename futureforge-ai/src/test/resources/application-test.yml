@@ -1,5 +1,7 @@
 # FutureForge AI — Application Properties for Test Profile
 spring:
+  flyway:
+    enabled: false
   sql:
     init:
       mode: never
@@ -9,6 +11,7 @@ spring:
     username: sa
     password:
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: create-drop
     database-platform: org.hibernate.dialect.H2Dialect
@@ -25,3 +28,6 @@ groq:
     model: ${GROQ_MODEL:openai/gpt-oss-120b}
     max-tokens: 4096
     temperature: 0.7
+    timeout-seconds: 15
+    max-retries: 2
+    retry-backoff-ms: 50

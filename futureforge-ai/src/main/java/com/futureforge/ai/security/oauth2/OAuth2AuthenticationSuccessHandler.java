@@ -50,7 +50,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         String token = jwtService.generateAccessToken(oAuth2User.getUser());
 
         return UriComponentsBuilder.fromUriString(redirectUri)
-                .queryParam("token", token)
+                .fragment("token=" + token)
                 .build().toUriString();
     }
 }

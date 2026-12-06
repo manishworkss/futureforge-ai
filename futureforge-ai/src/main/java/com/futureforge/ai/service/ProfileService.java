@@ -7,6 +7,8 @@ import com.futureforge.ai.dto.request.ProfileRequest;
 import com.futureforge.ai.dto.response.ProfileResponse;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.entity.UserProfile;
+import com.futureforge.ai.exception.BadRequestException;
+import com.futureforge.ai.exception.ResourceNotFoundException;
 import com.futureforge.ai.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +29,7 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(User user) {
         UserProfile profile = userProfileRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Profile not found for user: " + user.getEmail()));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile", "user", user.getEmail()));
         return mapToResponse(profile);
     }
 
@@ -59,7 +61,7 @@ public class ProfileService {
             }
         } catch (JsonProcessingException e) {
             log.error("Error serializing profile arrays to JSON", e);
-            throw new RuntimeException("Error processing profile data", e);
+            throw new BadRequestException("Invalid profile skills or interests format");
         }
 
         UserProfile savedProfile = userProfileRepository.save(profile);

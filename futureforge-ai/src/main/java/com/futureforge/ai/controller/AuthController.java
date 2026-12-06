@@ -8,9 +8,9 @@ import com.futureforge.ai.dto.response.AuthResponse;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.service.AuthService;
 import com.futureforge.ai.service.OtpService;
-import jakarta.servlet.http.HttpServletRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "User registration and login")
+@Tag(name = "Authentication", description = "User registration, login, and session lifecycle")
 public class AuthController {
 
     private final AuthService authService;
@@ -29,8 +29,10 @@ public class AuthController {
 
     @PostMapping("/send-otp")
     @Operation(summary = "Send OTP to email for registration")
-    public ResponseEntity<ApiResponse<Void>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
-        otpService.generateAndSendOtp(request.getEmail());
+    public ResponseEntity<ApiResponse<Void>> sendOtp(
+            @Valid @RequestBody SendOtpRequest request,
+            HttpServletRequest servletRequest) {
+        otpService.generateAndSendOtp(request.getEmail(), resolveClientIp(servletRequest));
         return ResponseEntity.ok(ApiResponse.success("OTP sent to your email", null));
     }
 
@@ -39,7 +41,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> verifyOtp(
             @Valid @RequestBody VerifyOtpRequest request,
             HttpServletRequest servletRequest) {
-        AuthResponse response = authService.verifyOtpAndRegister(request, servletRequest.getRemoteAddr());
+        AuthResponse response = authService.verifyOtpAndRegister(request, resolveClientIp(servletRequest));
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Registration successful", response));
@@ -50,8 +52,18 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest) {
-        AuthResponse response = authService.login(request, servletRequest.getRemoteAddr());
+        AuthResponse response = authService.login(request, resolveClientIp(servletRequest));
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "Revoke the active authentication token")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @AuthenticationPrincipal User user,
+            HttpServletRequest servletRequest) {
+        authService.logout(authHeader, user, resolveClientIp(servletRequest));
+        return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
     }
 
     @GetMapping("/me")
@@ -60,5 +72,13 @@ public class AuthController {
             @AuthenticationPrincipal User user) {
         AuthResponse.UserResponse response = authService.getCurrentUser(user);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

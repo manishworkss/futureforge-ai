@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/export")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*") // Or configure globally
 public class ExportController {
 
     private final PdfExportService pdfExportService;

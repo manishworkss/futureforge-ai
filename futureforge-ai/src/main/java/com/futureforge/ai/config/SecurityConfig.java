@@ -1,13 +1,16 @@
 package com.futureforge.ai.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.futureforge.ai.dto.response.ApiResponse;
 import com.futureforge.ai.security.oauth2.CustomOAuth2UserService;
 import com.futureforge.ai.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.futureforge.ai.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.futureforge.ai.security.oauth2.OAuth2AuthenticationSuccessHandler;
-
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -30,6 +33,7 @@ public class SecurityConfig {
     private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
     private final OAuth2AuthenticationFailureHandler oAuth2AuthenticationFailureHandler;
     private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
+    private final ObjectMapper objectMapper;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -37,18 +41,38 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .requestMatchers(
                                 "/",
                                 "/health",
                                 "/api/health",
-                                "/api/auth/**",
+                                "/api/auth/send-otp",
+                                "/api/auth/verify-otp",
+                                "/api/auth/login",
                                 "/oauth2/**",
+                                "/login/oauth2/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/api-docs/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            Object attr = request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTR);
+                            String message = (attr instanceof String s && !s.isBlank())
+                                    ? s
+                                    : "Authentication required";
+                            objectMapper.writeValue(response.getWriter(), ApiResponse.error(message));
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            objectMapper.writeValue(response.getWriter(), ApiResponse.error("Access denied"));
+                        })
                 )
                 .oauth2Login(oauth2 -> oauth2
                         .authorizationEndpoint(authorization -> authorization

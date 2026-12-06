@@ -4,13 +4,15 @@ import com.futureforge.ai.dto.request.LoginRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
 import com.futureforge.ai.dto.response.AuthResponse;
 import com.futureforge.ai.entity.AuthAuditLog;
+import com.futureforge.ai.entity.RevokedToken;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.entity.UserProfile;
 import com.futureforge.ai.entity.enums.AuthProvider;
 import com.futureforge.ai.entity.enums.Role;
 import com.futureforge.ai.exception.BadRequestException;
+import com.futureforge.ai.exception.UnauthorizedException;
 import com.futureforge.ai.repository.AuthAuditLogRepository;
-import com.futureforge.ai.repository.UserProfileRepository;
+import com.futureforge.ai.repository.RevokedTokenRepository;
 import com.futureforge.ai.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,18 +22,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
+import java.util.Date;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
     private final AuthAuditLogRepository auditLogRepository;
+    private final RevokedTokenRepository revokedTokenRepository;
     private final OtpService otpService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final AuthRateLimiter authRateLimiter;
 
     @Transactional
     public AuthResponse verifyOtpAndRegister(VerifyOtpRequest request, String ipAddress) {
@@ -39,35 +45,33 @@ public class AuthService {
             throw new BadRequestException("Passwords do not match");
         }
 
-        // Validate OTP
-        otpService.validateOtp(request.getEmail(), request.getOtp());
+        String normalizedEmail = normalizeEmail(request.getEmail());
 
-        // Check if email already exists as a LOCAL user
-        userRepository.findByEmail(request.getEmail()).ifPresent(u -> {
-            if (u.getProvider() == AuthProvider.LOCAL) {
-                throw new BadRequestException("Email already registered: " + request.getEmail());
-            }
-        });
+        // Validate OTP first
+        otpService.validateOtp(normalizedEmail, request.getOtp());
 
-        // Delete used OTP
-        otpService.deleteOtp(request.getEmail());
-
-        // Either create new user or update an existing GOOGLE user that didn't have a password
-        User user = userRepository.findByEmail(request.getEmail()).orElse(new User());
-        user.setFullName(request.getFullName());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setProvider(AuthProvider.LOCAL); // Set to LOCAL or retain GOOGLE? Actually, if they registered with OTP, it's LOCAL
-        user.setEmailVerified(true);
-        user.setRole(Role.USER);
-        user.setIsActive(true);
-
-        if (user.getProfile() == null) {
-            UserProfile profile = UserProfile.builder()
-                    .user(user)
-                    .build();
-            user.setProfile(profile);
+        // Prevent overwriting any existing LOCAL or GOOGLE account
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new BadRequestException("An account with this email already exists.");
         }
+
+        otpService.deleteOtp(normalizedEmail);
+
+        User user = User.builder()
+                .fullName(request.getFullName().trim())
+                .email(normalizedEmail)
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .provider(AuthProvider.LOCAL)
+                .emailVerified(true)
+                .role(Role.USER)
+                .isActive(true)
+                .tokenVersion(0)
+                .build();
+
+        UserProfile profile = UserProfile.builder()
+                .user(user)
+                .build();
+        user.setProfile(profile);
 
         user = userRepository.save(user);
 
@@ -78,28 +82,60 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, String ipAddress) {
+        String normalizedEmail = normalizeEmail(request.getEmail());
+        authRateLimiter.checkLoginAllowed(normalizedEmail, ipAddress);
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
-                            request.getEmail(),
+                            normalizedEmail,
                             request.getPassword()
                     )
             );
         } catch (Exception e) {
-            logAudit(request.getEmail(), "LOGIN_FAILED", ipAddress);
-            throw new BadRequestException("Invalid email or password");
+            authRateLimiter.recordLoginFailure(normalizedEmail, ipAddress);
+            logAudit(normalizedEmail, "LOGIN_FAILED", ipAddress);
+            throw new UnauthorizedException("Invalid email or password");
         }
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BadRequestException("Invalid email or password"));
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
+        authRateLimiter.clearLoginFailures(normalizedEmail, ipAddress);
         logAudit(user.getEmail(), "LOGIN_SUCCESS", ipAddress);
         log.info("User logged in: {}", user.getEmail());
 
         return buildAuthResponse(user, request.isRememberMe());
     }
 
+    @Transactional
+    public void logout(String authHeader, User user, String ipAddress) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String jwt = authHeader.substring(7).trim();
+            if (!jwt.isEmpty()) {
+                try {
+                    String jti = jwtService.extractJti(jwt);
+                    Date exp = jwtService.extractExpirationDate(jwt);
+                    if (jti != null && !revokedTokenRepository.existsByJti(jti)) {
+                        revokedTokenRepository.save(RevokedToken.builder()
+                                .jti(jti)
+                                .expiresAt(exp.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime())
+                                .build());
+                    }
+                } catch (Exception ignored) {
+                    // Token already invalid/expired
+                }
+            }
+        }
+        if (user != null) {
+            logAudit(user.getEmail(), "LOGOUT", ipAddress);
+        }
+    }
+
     public AuthResponse.UserResponse getCurrentUser(User user) {
+        if (user == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
         return AuthResponse.UserResponse.builder()
                 .id(user.getId())
                 .fullName(user.getFullName())
@@ -136,5 +172,9 @@ public class AuthService {
                 .ipAddress(ipAddress)
                 .build();
         auditLogRepository.save(auditLog);
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase();
     }
 }
