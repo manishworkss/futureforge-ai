@@ -1,7 +1,6 @@
 package com.futureforge.ai.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.futureforge.ai.dto.request.RoadmapRequest;
 import com.futureforge.ai.dto.response.RoadmapResponse;
 import com.futureforge.ai.entity.Roadmap;
@@ -10,14 +9,17 @@ import com.futureforge.ai.entity.User;
 import com.futureforge.ai.entity.enums.DifficultyLevel;
 import com.futureforge.ai.entity.enums.RoadmapStatus;
 import com.futureforge.ai.exception.ResourceNotFoundException;
+import com.futureforge.ai.exception.UpstreamServiceException;
 import com.futureforge.ai.repository.RoadmapMilestoneRepository;
 import com.futureforge.ai.repository.RoadmapRepository;
+import com.futureforge.ai.util.AiJsonParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,7 +31,7 @@ public class RoadmapService {
     private final RoadmapRepository roadmapRepository;
     private final RoadmapMilestoneRepository milestoneRepository;
     private final AiOrchestrationService aiOrchestrationService;
-    private final ObjectMapper objectMapper;
+    private final AiJsonParser aiJsonParser;
     private final TransactionTemplate transactionTemplate;
 
     public RoadmapResponse generateRoadmap(User user, RoadmapRequest request) {
@@ -45,54 +47,51 @@ public class RoadmapService {
         }
 
         log.info("Generating roadmap for user: {} targeting: {}", user.getEmail(), request.getTargetRole());
-        String aiResponse = aiOrchestrationService.generateRoadmap(user, request.getTargetRole(), preferences, request.getAssessmentContext());
+        String aiResponse = aiOrchestrationService.generateRoadmap(
+                user, request.getTargetRole(), preferences, request.getAssessmentContext());
 
-        // Parse AI response and create roadmap
+        JsonNode json = aiJsonParser.parseTree(aiResponse, "roadmap");
+
+        JsonNode milestonesNode = json.get("milestones");
+        if (milestonesNode == null || !milestonesNode.isArray() || milestonesNode.isEmpty()) {
+            throw new UpstreamServiceException("AI service returned a roadmap without milestones. Please retry.");
+        }
+
         Roadmap roadmap = Roadmap.builder()
                 .user(user)
                 .targetRole(request.getTargetRole())
                 .status(RoadmapStatus.ACTIVE)
+                .title(getJsonText(json, "title", "Roadmap to " + request.getTargetRole()))
+                .description(getJsonText(json, "description", ""))
                 .build();
 
+        String diffStr = getJsonText(json, "difficultyLevel", "INTERMEDIATE");
         try {
-            String jsonContent = extractJson(aiResponse);
-            JsonNode json = objectMapper.readTree(jsonContent);
-
-            roadmap.setTitle(getJsonText(json, "title", "Roadmap to " + request.getTargetRole()));
-            roadmap.setDescription(getJsonText(json, "description", ""));
-
-            String diffStr = getJsonText(json, "difficultyLevel", "INTERMEDIATE");
-            try {
-                roadmap.setDifficultyLevel(DifficultyLevel.valueOf(diffStr.toUpperCase()));
-            } catch (Exception e) {
-                roadmap.setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
-            }
-
-            int weeks = json.has("estimatedWeeks") ? json.get("estimatedWeeks").asInt(12) : 12;
-            roadmap.setEstimatedWeeks(weeks);
-
-            // Parse milestones
-            JsonNode milestonesNode = json.get("milestones");
-            if (milestonesNode != null && milestonesNode.isArray()) {
-                int order = 0;
-                for (JsonNode m : milestonesNode) {
-                    RoadmapMilestone milestone = RoadmapMilestone.builder()
-                            .weekNumber(m.has("weekNumber") ? m.get("weekNumber").asInt(order + 1) : order + 1)
-                            .title(getJsonText(m, "title", "Week " + (order + 1)))
-                            .description(getJsonText(m, "description", ""))
-                            .resources(getJsonText(m, "resources", ""))
-                            .isCompleted(false)
-                            .sortOrder(order)
-                            .build();
-                    roadmap.addMilestone(milestone);
-                    order++;
-                }
-            }
+            roadmap.setDifficultyLevel(DifficultyLevel.valueOf(diffStr.toUpperCase()));
         } catch (Exception e) {
-            log.warn("Failed to parse roadmap AI response as JSON: {}", e.getMessage());
-            roadmap.setTitle("Roadmap to " + request.getTargetRole());
-            roadmap.setDescription(aiResponse);
-            roadmap.setEstimatedWeeks(request.getDesiredWeeks() != null ? request.getDesiredWeeks() : 12);
+            roadmap.setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
+        }
+
+        int defaultWeeks = request.getDesiredWeeks() != null ? request.getDesiredWeeks() : milestonesNode.size();
+        int weeks = json.has("estimatedWeeks") ? json.get("estimatedWeeks").asInt(defaultWeeks) : defaultWeeks;
+        roadmap.setEstimatedWeeks(weeks);
+
+        int order = 0;
+        for (JsonNode m : milestonesNode) {
+            String title = getJsonText(m, "title", "Week " + (order + 1));
+            if (title.isBlank()) {
+                title = "Phase " + (order + 1);
+            }
+            RoadmapMilestone milestone = RoadmapMilestone.builder()
+                    .weekNumber(m.has("weekNumber") ? m.get("weekNumber").asInt(order + 1) : order + 1)
+                    .title(title)
+                    .description(getJsonText(m, "description", ""))
+                    .resources(extractResourcesText(m.get("resources")))
+                    .isCompleted(false)
+                    .sortOrder(order)
+                    .build();
+            roadmap.addMilestone(milestone);
+            order++;
         }
 
         Roadmap savedRoadmap = transactionTemplate.execute(status -> roadmapRepository.save(roadmap));
@@ -140,7 +139,6 @@ public class RoadmapService {
         milestone.setIsCompleted(!Boolean.TRUE.equals(milestone.getIsCompleted()));
         milestoneRepository.save(milestone);
 
-        // Sync roadmap status with milestone completion state
         boolean allCompleted = !roadmap.getMilestones().isEmpty()
                 && roadmap.getMilestones().stream()
                         .allMatch(m -> Boolean.TRUE.equals(m.getIsCompleted()));
@@ -166,33 +164,28 @@ public class RoadmapService {
         log.info("Roadmap {} deleted for user: {}", roadmapId, user.getEmail());
     }
 
-    private String extractJson(String response) {
-        if (response.contains("```json")) {
-            int start = response.indexOf("```json") + 7;
-            int end = response.indexOf("```", start);
-            if (end > start) return response.substring(start, end).trim();
+    private String extractResourcesText(JsonNode resourcesNode) {
+        if (resourcesNode == null || resourcesNode.isNull()) {
+            return "";
         }
-        if (response.contains("```")) {
-            int start = response.indexOf("```") + 3;
-            int end = response.indexOf("```", start);
-            if (end > start) return response.substring(start, end).trim();
+        if (resourcesNode.isArray()) {
+            List<String> lines = new ArrayList<>();
+            int idx = 1;
+            for (JsonNode item : resourcesNode) {
+                String text = item.asText("").trim();
+                if (!text.isBlank()) {
+                    lines.add(idx++ + ". " + text);
+                }
+            }
+            return String.join("\n", lines);
         }
-        int braceStart = response.indexOf('{');
-        int braceEnd = response.lastIndexOf('}');
-        if (braceStart >= 0 && braceEnd > braceStart) {
-            return response.substring(braceStart, braceEnd + 1);
-        }
-        return response;
+        return resourcesNode.asText("");
     }
 
     private String getJsonText(JsonNode json, String field, String defaultValue) {
         JsonNode node = json.get(field);
-        if (node == null) return defaultValue;
+        if (node == null || node.isNull()) return defaultValue;
         return node.asText(defaultValue);
-    }
-
-    private String getJsonText(JsonNode json, String field) {
-        return getJsonText(json, field, null);
     }
 
     private RoadmapResponse mapToResponse(Roadmap roadmap) {

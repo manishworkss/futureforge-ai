@@ -1,7 +1,5 @@
 package com.futureforge.ai.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.futureforge.ai.dto.request.AssessmentSubmitRequest;
 import com.futureforge.ai.dto.request.CodeEvaluationRequest;
 import com.futureforge.ai.dto.response.ApiResponse;
@@ -16,6 +14,7 @@ import com.futureforge.ai.exception.UpstreamServiceException;
 import com.futureforge.ai.repository.RevokedTokenRepository;
 import com.futureforge.ai.service.AiOrchestrationService;
 import com.futureforge.ai.service.JwtService;
+import com.futureforge.ai.util.AiJsonParser;
 import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -41,9 +40,12 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class AssessmentController {
 
+    private static final int EXPECTED_MCQ_COUNT = 10;
+    private static final int EXPECTED_CODING_COUNT = 2;
+
     private final AiOrchestrationService aiOrchestrationService;
     private final JwtService jwtService;
-    private final ObjectMapper objectMapper;
+    private final AiJsonParser aiJsonParser;
     private final RevokedTokenRepository revokedTokenRepository;
 
     @GetMapping("/generate")
@@ -55,27 +57,37 @@ public class AssessmentController {
         if (domain == null || domain.isBlank()) {
             throw new BadRequestException("Domain parameter is required");
         }
+        String trimmedDomain = domain.trim();
 
-        String aiJson = aiOrchestrationService.generateAssessment(domain.trim());
-        AssessmentResponse response;
-        try {
-            response = objectMapper.readValue(aiJson, AssessmentResponse.class);
-        } catch (JsonProcessingException e) {
-            log.error("Failed to parse generated assessment JSON: {}", e.getMessage());
-            throw new UpstreamServiceException("AI service returned an invalid assessment format", e);
+        AssessmentResponse response = null;
+        UpstreamServiceException lastError = null;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                String aiJson = aiOrchestrationService.generateAssessment(trimmedDomain);
+                AssessmentResponse candidate = aiJsonParser.parseObject(aiJson, AssessmentResponse.class, "assessment");
+                validateAssessmentPayload(candidate);
+                response = candidate;
+                break;
+            } catch (UpstreamServiceException ex) {
+                lastError = ex;
+                log.warn("Assessment generation attempt {} failed validation: {}", attempt, ex.getMessage());
+            }
         }
 
-        if (response.getMcqs() != null && !response.getMcqs().isEmpty()) {
-            List<Integer> answerKey = response.getMcqs().stream()
-                    .map(McqQuestion::getCorrectOptionIndex)
-                    .toList();
-
-            String token = jwtService.generateAssessmentToken(user.getUsername(), domain.trim(), answerKey);
-            response.setAssessmentToken(token);
-
-            // Conceal answer key so correct options are never leaked over network traffic
-            response.getMcqs().forEach(q -> q.setCorrectOptionIndex(-1));
+        if (response == null) {
+            throw lastError != null ? lastError
+                    : new UpstreamServiceException("Failed to generate a valid skill assessment");
         }
+
+        List<Integer> answerKey = response.getMcqs().stream()
+                .map(McqQuestion::getCorrectOptionIndex)
+                .toList();
+
+        String token = jwtService.generateAssessmentToken(user.getUsername(), trimmedDomain, answerKey);
+        response.setAssessmentToken(token);
+
+        // Conceal answer key so correct options are never leaked over network traffic
+        response.getMcqs().forEach(q -> q.setCorrectOptionIndex(-1));
 
         return ResponseEntity.ok(ApiResponse.success(response));
     }
@@ -167,12 +179,28 @@ public class AssessmentController {
                 request.getTaskDescription(),
                 request.getCodeSnippet()
         );
-        try {
-            CodeEvaluationResponse response = objectMapper.readValue(aiJson, CodeEvaluationResponse.class);
-            return ResponseEntity.ok(ApiResponse.success(response));
-        } catch (JsonProcessingException e) {
-            log.error("Failed to parse code evaluation JSON: {}", e.getMessage());
-            throw new UpstreamServiceException("AI service returned an invalid code evaluation format", e);
+        CodeEvaluationResponse response = aiJsonParser.parseObject(aiJson, CodeEvaluationResponse.class, "code evaluation");
+        if (response.getCompilerOutput() == null || response.getFeedback() == null) {
+            throw new UpstreamServiceException("AI service returned an incomplete code evaluation payload");
+        }
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    private void validateAssessmentPayload(AssessmentResponse response) {
+        if (response == null || response.getMcqs() == null || response.getMcqs().size() != EXPECTED_MCQ_COUNT) {
+            throw new UpstreamServiceException("Assessment payload must contain exactly " + EXPECTED_MCQ_COUNT + " MCQs");
+        }
+        for (McqQuestion mcq : response.getMcqs()) {
+            if (mcq.getQuestion() == null || mcq.getQuestion().isBlank()
+                    || mcq.getOptions() == null || mcq.getOptions().size() < 2) {
+                throw new UpstreamServiceException("Assessment MCQ contains invalid options");
+            }
+            if (mcq.getCorrectOptionIndex() < 0 || mcq.getCorrectOptionIndex() >= mcq.getOptions().size()) {
+                throw new UpstreamServiceException("Assessment MCQ contains out-of-bounds answer index");
+            }
+        }
+        if (response.getCoding() == null || response.getCoding().size() != EXPECTED_CODING_COUNT) {
+            throw new UpstreamServiceException("Assessment payload must contain exactly " + EXPECTED_CODING_COUNT + " coding tasks");
         }
     }
 }

@@ -8,6 +8,7 @@ import com.futureforge.ai.entity.User;
 import com.futureforge.ai.exception.ResourceNotFoundException;
 import com.futureforge.ai.exception.UpstreamServiceException;
 import com.futureforge.ai.repository.DomainRecommendationRepository;
+import com.futureforge.ai.util.AiJsonParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,42 +22,61 @@ public class DomainRecommendationService {
 
     private final DomainRecommendationRepository domainRepository;
     private final AiOrchestrationService aiOrchestrationService;
+    private final AiJsonParser aiJsonParser;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
 
     public DomainRecommendationResponse recommendDomain(User user) {
-        // Perform AI call outside any database transaction to avoid holding HikariCP connections
         String aiResponse = aiOrchestrationService.generateDomainRecommendations(user);
+        DomainRecommendationResponse validated = parseAndNormalize(aiResponse);
+
+        String normalizedJson;
+        try {
+            normalizedJson = objectMapper.writeValueAsString(validated);
+        } catch (JsonProcessingException e) {
+            throw new UpstreamServiceException("Failed to serialize normalized domain recommendations", e);
+        }
 
         DomainRecommendation saved = transactionTemplate.execute(status -> {
             DomainRecommendation recommendation = DomainRecommendation.builder()
                     .user(user)
-                    .aiResponseJson(aiResponse)
+                    .aiResponseJson(normalizedJson)
                     .build();
             return domainRepository.save(recommendation);
         });
 
-        return parseResponse(saved);
+        validated.setId(saved.getId());
+        return validated;
     }
 
     @Transactional(readOnly = true)
     public DomainRecommendationResponse getLatestRecommendation(User user) {
         DomainRecommendation recommendation = domainRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No domain recommendations found."));
-        return parseResponse(recommendation);
+        DomainRecommendationResponse response = parseAndNormalize(recommendation.getAiResponseJson());
+        response.setId(recommendation.getId());
+        return response;
     }
 
-    private DomainRecommendationResponse parseResponse(DomainRecommendation recommendation) {
-        try {
-            DomainRecommendationResponse response = objectMapper.readValue(
-                    recommendation.getAiResponseJson(),
-                    DomainRecommendationResponse.class
-            );
-            response.setId(recommendation.getId());
-            return response;
-        } catch (JsonProcessingException e) {
-            log.error("Failed to parse domain recommendation JSON (id={}): {}", recommendation.getId(), e.getMessage());
-            throw new UpstreamServiceException("Failed to parse AI domain recommendations payload.", e);
+    private DomainRecommendationResponse parseAndNormalize(String rawJson) {
+        DomainRecommendationResponse response = aiJsonParser.parseObject(
+                rawJson,
+                DomainRecommendationResponse.class,
+                "domain recommendation"
+        );
+        if (response.getRecommendations() == null || response.getRecommendations().isEmpty()) {
+            throw new UpstreamServiceException("AI service returned empty domain recommendations");
         }
+        for (DomainRecommendationResponse.Domain domain : response.getRecommendations()) {
+            if (domain.getDomainName() == null || domain.getDomainName().isBlank()) {
+                throw new UpstreamServiceException("AI service returned a domain entry without a name");
+            }
+            if (domain.getMatchPercentage() == null) {
+                domain.setMatchPercentage(50);
+            } else {
+                domain.setMatchPercentage(Math.max(0, Math.min(100, domain.getMatchPercentage())));
+            }
+        }
+        return response;
     }
 }

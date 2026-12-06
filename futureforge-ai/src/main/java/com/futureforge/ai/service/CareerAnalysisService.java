@@ -1,13 +1,13 @@
 package com.futureforge.ai.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.futureforge.ai.dto.request.CareerAnalysisRequest;
 import com.futureforge.ai.dto.response.CareerAnalysisResponse;
 import com.futureforge.ai.entity.CareerAnalysis;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.exception.ResourceNotFoundException;
 import com.futureforge.ai.repository.CareerAnalysisRepository;
+import com.futureforge.ai.util.AiJsonParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class CareerAnalysisService {
 
     private final CareerAnalysisRepository analysisRepository;
     private final AiOrchestrationService aiOrchestrationService;
-    private final ObjectMapper objectMapper;
+    private final AiJsonParser aiJsonParser;
     private final TransactionTemplate transactionTemplate;
 
     public CareerAnalysisResponse analyzeCareer(User user, CareerAnalysisRequest request) {
@@ -34,27 +34,19 @@ public class CareerAnalysisService {
         }
 
         log.info("Running career analysis for user: {}", user.getEmail());
-        // Perform AI call outside any database transaction so DB connections stay free
         String aiResponse = aiOrchestrationService.generateCareerAnalysis(user, careerGoal);
+
+        JsonNode json = aiJsonParser.parseTree(aiResponse, "career analysis");
 
         CareerAnalysis analysis = CareerAnalysis.builder()
                 .user(user)
                 .analysisInput(careerGoal)
+                .careerFitScore(getJsonText(json, "careerFitScore"))
+                .analysisResult(getJsonText(json, "analysisResult"))
+                .strengths(getJsonText(json, "strengths"))
+                .weaknesses(getJsonText(json, "weaknesses"))
+                .recommendations(getJsonText(json, "recommendations"))
                 .build();
-
-        try {
-            String jsonContent = extractJson(aiResponse);
-            JsonNode json = objectMapper.readTree(jsonContent);
-
-            analysis.setCareerFitScore(getJsonText(json, "careerFitScore"));
-            analysis.setAnalysisResult(getJsonText(json, "analysisResult"));
-            analysis.setStrengths(getJsonText(json, "strengths"));
-            analysis.setWeaknesses(getJsonText(json, "weaknesses"));
-            analysis.setRecommendations(getJsonText(json, "recommendations"));
-        } catch (Exception e) {
-            log.warn("Failed to parse AI response as JSON, storing raw: {}", e.getMessage());
-            analysis.setAnalysisResult(aiResponse);
-        }
 
         CareerAnalysis saved = transactionTemplate.execute(status -> analysisRepository.save(analysis));
         log.info("Career analysis saved with id: {}", saved.getId());
@@ -82,34 +74,9 @@ public class CareerAnalysisService {
         return mapToResponse(analysis);
     }
 
-    private String extractJson(String response) {
-        // Try to extract JSON from markdown code blocks
-        if (response.contains("```json")) {
-            int start = response.indexOf("```json") + 7;
-            int end = response.indexOf("```", start);
-            if (end > start) {
-                return response.substring(start, end).trim();
-            }
-        }
-        if (response.contains("```")) {
-            int start = response.indexOf("```") + 3;
-            int end = response.indexOf("```", start);
-            if (end > start) {
-                return response.substring(start, end).trim();
-            }
-        }
-        // Try raw JSON
-        int braceStart = response.indexOf('{');
-        int braceEnd = response.lastIndexOf('}');
-        if (braceStart >= 0 && braceEnd > braceStart) {
-            return response.substring(braceStart, braceEnd + 1);
-        }
-        return response;
-    }
-
     private String getJsonText(JsonNode json, String field) {
         JsonNode node = json.get(field);
-        if (node == null) return null;
+        if (node == null || node.isNull()) return null;
         if (node.isArray()) return node.toString();
         return node.asText();
     }
