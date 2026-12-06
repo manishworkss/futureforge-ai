@@ -1,0 +1,48 @@
+name: FutureForge AI CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    name: Backend Tests (Spring Boot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: futureforge-ai/pom.xml
+
+      - name: Run Maven Test Suite
+        working-directory: futureforge-ai
+        run: |
+          chmod +x mvnw
+          ./mvnw test -B
+
+  frontend-build:
+    name: Frontend Type-Check & Build (React + Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: futureforge-ui/package-lock.json
+
+      - name: Install dependencies, Type-Check & Build
+        working-directory: futureforge-ui
+        run: |
+          npm ci
+          npx tsc -b
+          npm run build

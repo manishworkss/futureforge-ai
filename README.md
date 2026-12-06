@@ -6,6 +6,7 @@
 
 **Autonomous SaaS platform combining Groq Cloud LLM reasoning (`openai/gpt-oss-120b`), diagnostic skill assessments, milestone roadmaps, and real-time Staff-level mentorship.**
 
+[![CI](https://github.com/manishworkss/futureforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/manishworkss/futureforge-ai/actions/workflows/ci.yml)
 [![AI Engine](https://img.shields.io/badge/AI_Engine-Groq_openai%2Fgpt--oss--120b-06B6D4?style=for-the-badge)](https://groq.com)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
