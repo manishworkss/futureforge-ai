@@ -1,12 +1,15 @@
 package com.futureforge.ai.service;
 
 import com.futureforge.ai.entity.AiInteractionTelemetry;
+import com.futureforge.ai.entity.AssessmentAttempt;
 import com.futureforge.ai.entity.CareerAnalysis;
 import com.futureforge.ai.entity.ChatMessage;
 import com.futureforge.ai.entity.Roadmap;
 import com.futureforge.ai.entity.RoadmapMilestone;
 import com.futureforge.ai.entity.User;
+import com.futureforge.ai.entity.enums.MessageRole;
 import com.futureforge.ai.repository.AiInteractionTelemetryRepository;
+import com.futureforge.ai.repository.AssessmentAttemptRepository;
 import com.futureforge.ai.repository.CareerAnalysisRepository;
 import com.futureforge.ai.repository.ChatMessageRepository;
 import com.futureforge.ai.repository.RoadmapRepository;
@@ -32,6 +35,8 @@ public class AiOrchestrationService {
     private final ChatMessageRepository chatMessageRepository;
     private final CuratedCurriculumCatalog curriculumCatalog;
     private final AiInteractionTelemetryRepository telemetryRepository;
+    private final AssessmentAttemptRepository assessmentAttemptRepository;
+    private final KnowledgeRetrievalService knowledgeRetrievalService;
 
     @Autowired
     public AiOrchestrationService(
@@ -41,7 +46,9 @@ public class AiOrchestrationService {
             RoadmapRepository roadmapRepository,
             ChatMessageRepository chatMessageRepository,
             CuratedCurriculumCatalog curriculumCatalog,
-            AiInteractionTelemetryRepository telemetryRepository) {
+            AiInteractionTelemetryRepository telemetryRepository,
+            AssessmentAttemptRepository assessmentAttemptRepository,
+            KnowledgeRetrievalService knowledgeRetrievalService) {
         this.groqAiService = groqAiService;
         this.profileService = profileService;
         this.careerAnalysisRepository = careerAnalysisRepository;
@@ -49,6 +56,22 @@ public class AiOrchestrationService {
         this.chatMessageRepository = chatMessageRepository;
         this.curriculumCatalog = curriculumCatalog != null ? curriculumCatalog : new CuratedCurriculumCatalog();
         this.telemetryRepository = telemetryRepository;
+        this.assessmentAttemptRepository = assessmentAttemptRepository;
+        this.knowledgeRetrievalService = knowledgeRetrievalService != null
+                ? knowledgeRetrievalService
+                : new KnowledgeRetrievalService();
+    }
+
+    public AiOrchestrationService(
+            GroqAiService groqAiService,
+            ProfileService profileService,
+            CareerAnalysisRepository careerAnalysisRepository,
+            RoadmapRepository roadmapRepository,
+            ChatMessageRepository chatMessageRepository,
+            CuratedCurriculumCatalog curriculumCatalog,
+            AiInteractionTelemetryRepository telemetryRepository) {
+        this(groqAiService, profileService, careerAnalysisRepository, roadmapRepository,
+                chatMessageRepository, curriculumCatalog, telemetryRepository, null, new KnowledgeRetrievalService());
     }
 
     public AiOrchestrationService(
@@ -58,7 +81,7 @@ public class AiOrchestrationService {
             RoadmapRepository roadmapRepository,
             ChatMessageRepository chatMessageRepository) {
         this(groqAiService, profileService, careerAnalysisRepository, roadmapRepository,
-                chatMessageRepository, new CuratedCurriculumCatalog(), null);
+                chatMessageRepository, new CuratedCurriculumCatalog(), null, null, new KnowledgeRetrievalService());
     }
 
     public String generateDomainRecommendations(User user) {
@@ -393,6 +416,40 @@ public class AiOrchestrationService {
             roadmapContext = sb.toString();
         }
 
+        // Fetch recent history for this specific session first so RAG retrieves against the latest user query
+        List<ChatMessage> history = new ArrayList<>();
+        if (sessionId != null) {
+            List<ChatMessage> rawHistory = chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(sessionId);
+            int startIndex = Math.max(0, rawHistory.size() - 10);
+            history = rawHistory.subList(startIndex, rawHistory.size());
+        }
+
+        String latestUserQuery = "";
+        for (int i = history.size() - 1; i >= 0; i--) {
+            if (history.get(i).getRole() == MessageRole.USER) {
+                latestUserQuery = history.get(i).getContent();
+                break;
+            }
+        }
+
+        List<AssessmentAttempt> attempts = (assessmentAttemptRepository != null && user != null && user.getId() != null)
+                ? assessmentAttemptRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
+                : List.of();
+
+        KnowledgeRetrievalService retriever = knowledgeRetrievalService != null
+                ? knowledgeRetrievalService
+                : new KnowledgeRetrievalService();
+        KnowledgeRetrievalService.RetrievalResult ragResult = retriever.retrieveForQuery(
+                latestUserQuery, profileContext, analyses, roadmaps, attempts);
+
+        if (ragResult.offTopic()) {
+            recordTelemetry(user != null ? user.getId() : null, "ORACLE_CHAT_GUARDRAIL",
+                    groqAiService != null ? groqAiService.getModelName() : null, 0L, true, null);
+            return KnowledgeRetrievalService.OFF_TOPIC_REFUSAL_MESSAGE;
+        }
+
+        String retrievedKnowledge = retriever.formatContextBlock(ragResult.retrievedChunks());
+
         String systemPrompt = String.format("""
                 You are 'Oracle', an elite Staff-Level Technical Mentor and Career Architect at FutureForge AI.
                 You are explicitly trained and calibrated on the real-time neural profile and curriculum of the engineer speaking to you.
@@ -408,6 +465,7 @@ public class AiOrchestrationService {
                 5. HONEST MARKET REALISM: If their profile shows a clear technical gap for their dream role, give them realistic, actionable steps to bridge it with tangible portfolio projects rather than false praise.
                 6. EMPTY PROFILE DIRECTIVE: If their profile has no skills or education, advise them: "Your neural profile is currently uncalibrated. Head over to the **Profile** page to add your skills or upload your resume so I can tailor my engineering guidance to you."
                 7. CONVERSATIONAL CONTINUITY: Maintain flow from previous conversation turns. Do NOT re-introduce yourself every turn.
+                8. STRICT DOMAIN BOUNDARY & RAG GROUNDING: You ONLY assist with software engineering, technical skills, computer science, career roadmaps, interviews, resumes, and FutureForge AI. If the user asks about politics, public figures, entertainment, news, sports, or off-topic trivia, politely refuse in 2 sentences and redirect them to their skills or roadmap. Ground factual answers in <retrieved_knowledge_context>.
 
                 ## CANDIDATE'S NEURAL PROFILE (TRAINING DATA):
                 <candidate_profile>
@@ -423,19 +481,16 @@ public class AiOrchestrationService {
                 <active_roadmap>
                 %s
                 </active_roadmap>
+
+                ## RETRIEVED KNOWLEDGE BASE CONTEXT (RAG):
+                <retrieved_knowledge_context>
+                %s
+                </retrieved_knowledge_context>
                 """, 
                 sanitizeContext(profileContext, 2000), 
                 sanitizeContext(analysisContext, 2000), 
-                sanitizeContext(roadmapContext, 3000));
-
-        // Fetch recent history for this specific session
-        List<ChatMessage> history = new ArrayList<>();
-        if (sessionId != null) {
-            List<ChatMessage> rawHistory = chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(sessionId);
-            // take last 10 messages for context
-            int startIndex = Math.max(0, rawHistory.size() - 10);
-            history = rawHistory.subList(startIndex, rawHistory.size());
-        }
+                sanitizeContext(roadmapContext, 3000),
+                sanitizeContext(retrievedKnowledge, 3000));
         
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "system", "content", systemPrompt));

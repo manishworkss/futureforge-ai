@@ -1,6 +1,7 @@
 package com.futureforge.ai.service;
 
 import com.futureforge.ai.entity.*;
+import com.futureforge.ai.entity.enums.MessageRole;
 import com.futureforge.ai.entity.enums.Role;
 import com.futureforge.ai.exception.UpstreamServiceException;
 import com.futureforge.ai.repository.AiInteractionTelemetryRepository;
@@ -135,7 +136,45 @@ class AiOrchestrationServiceTest {
         assertTrue(systemPrompt.contains("<gap_analysis>"), "Must include XML boundary for gap analysis");
         assertTrue(systemPrompt.contains("78/100"), "Must inject latest market fit score");
         assertTrue(systemPrompt.contains("<active_roadmap>"), "Must include XML boundary for active roadmap");
+        assertTrue(systemPrompt.contains("<retrieved_knowledge_context>"), "Must include RAG retrieved knowledge boundary");
         assertTrue(systemPrompt.contains("Kafka Event Streaming"), "Must explicitly identify active in-progress milestone");
+    }
+
+    @Test
+    @DisplayName("Should block off-topic political/celebrity queries cleanly via RAG domain guardrail without calling Groq")
+    void shouldRefuseOffTopicPoliticalQueryWithoutCallingGroq() {
+        when(profileService.buildProfileContext(testUser)).thenReturn("Skills: Java, Spring Boot");
+        when(careerAnalysisRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
+        when(roadmapRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
+        when(chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(205L)).thenReturn(List.of(
+                ChatMessage.builder().role(MessageRole.USER).content("who is narendra modi?").build()
+        ));
+
+        String response = aiOrchestrationService.generateMentorChatResponse(testUser, 205L);
+
+        assertEquals(KnowledgeRetrievalService.OFF_TOPIC_REFUSAL_MESSAGE, response);
+        verify(groqAiService, never()).chatWithHistory(anyList());
+    }
+
+    @Test
+    @DisplayName("Should retrieve relevant RAG knowledge chunks for platform and engineering queries")
+    void shouldInjectRelevantRagChunksForInDomainQuery() {
+        when(profileService.buildProfileContext(testUser)).thenReturn("Skills: Python, PyTorch");
+        when(careerAnalysisRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
+        when(roadmapRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
+        when(chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(206L)).thenReturn(List.of(
+                ChatMessage.builder().role(MessageRole.USER).content("what is futureforge ai and how does RAG work?").build()
+        ));
+        when(groqAiService.chatWithHistory(anyList())).thenReturn("FutureForge AI combines RAG grounding with personalized roadmaps.");
+
+        aiOrchestrationService.generateMentorChatResponse(testUser, 206L);
+
+        ArgumentCaptor<List<Map<String, String>>> captor = ArgumentCaptor.forClass(List.class);
+        verify(groqAiService).chatWithHistory(captor.capture());
+        String sysPrompt = captor.getValue().get(0).get("content");
+        assertTrue(sysPrompt.contains("<retrieved_knowledge_context>"));
+        assertTrue(sysPrompt.contains("FutureForge AI Platform Overview"));
+        assertTrue(sysPrompt.contains("Retrieval-Augmented Generation (RAG)"));
     }
 
     @Test
