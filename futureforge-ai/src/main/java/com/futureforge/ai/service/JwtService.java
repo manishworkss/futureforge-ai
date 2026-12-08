@@ -66,6 +66,7 @@ public class JwtService {
     public String generateAccessToken(UserDetails userDetails, boolean rememberMe) {
         long expiration = rememberMe ? 30L * 24 * 60 * 60 * 1000 : accessTokenExpiration;
         Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "ACCESS");
         if (userDetails instanceof User user && user.getTokenVersion() != null) {
             claims.put("ver", user.getTokenVersion());
         }
@@ -74,6 +75,7 @@ public class JwtService {
 
     public String generateRefreshToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "REFRESH");
         if (userDetails instanceof User user && user.getTokenVersion() != null) {
             claims.put("ver", user.getTokenVersion());
         }
@@ -91,11 +93,24 @@ public class JwtService {
                 .compact();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
         final Claims claims = extractAllClaims(token);
-        if ("ASSESSMENT".equals(claims.get("type"))) {
+        if (!"REFRESH".equals(claims.get("type"))) {
             return false;
         }
+        return validateCommonClaims(claims, userDetails);
+    }
+
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        final Claims claims = extractAllClaims(token);
+        final Object tokenType = claims.get("type");
+        if ("ASSESSMENT".equals(tokenType) || "REFRESH".equals(tokenType)) {
+            return false;
+        }
+        return validateCommonClaims(claims, userDetails);
+    }
+
+    private boolean validateCommonClaims(Claims claims, UserDetails userDetails) {
         final String username = claims.getSubject();
         if (username == null || !username.equals(userDetails.getUsername())) {
             return false;
@@ -133,6 +148,10 @@ public class JwtService {
 
     public long getAccessTokenExpiration() {
         return accessTokenExpiration;
+    }
+
+    public long getRefreshTokenExpiration() {
+        return refreshTokenExpiration;
     }
 
     public String generateAssessmentToken(String username, String domain, List<Integer> answerKey) {

@@ -77,7 +77,7 @@ export const Footer = () => {
       body: (
         <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
           <p>
-            FutureForge AI is built on a modern enterprise stack: Spring Boot 3.3 backend with Java 21, React 18/19 with Vite and Tailwind CSS, Groq Cloud GPT OSS 120B inference engine, and iText 8 enterprise PDF document generation.
+            FutureForge AI is built on a modern enterprise stack: Spring Boot 3.3 backend with Java 17 (LTS), React 19 with Vite and Tailwind CSS, Groq Cloud GPT OSS 120B inference engine, and iText 8 enterprise PDF document generation.
           </p>
           <h4 className="font-semibold text-slate-900">Core Workflow:</h4>
           <ol className="list-decimal pl-5 space-y-1.5">

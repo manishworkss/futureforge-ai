@@ -12,7 +12,9 @@ import com.futureforge.ai.entity.enums.Role;
 import com.futureforge.ai.repository.*;
 import com.futureforge.ai.security.oauth2.CustomOAuth2User;
 import com.futureforge.ai.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
+import com.futureforge.ai.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.futureforge.ai.security.oauth2.OAuth2AuthenticationSuccessHandler;
+import org.springframework.security.authentication.BadCredentialsException;
 import com.futureforge.ai.service.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,7 @@ class Phase2HardeningAndConcurrencyTest {
     @Autowired private DomainRecommendationRepository domainRepository;
     @Autowired private CareerAnalysisRepository careerAnalysisRepository;
     @Autowired private RoadmapRepository roadmapRepository;
+    @Autowired private AssessmentAttemptRepository assessmentAttemptRepository;
     @Autowired private FeedbackRepository feedbackRepository;
     @Autowired private AuthAuditLogRepository auditLogRepository;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -99,6 +102,7 @@ class Phase2HardeningAndConcurrencyTest {
         chatMessageRepository.deleteAll();
         chatSessionRepository.deleteAll();
         roadmapRepository.deleteAll();
+        assessmentAttemptRepository.deleteAll();
         careerAnalysisRepository.deleteAll();
         domainRepository.deleteAll();
         profileRepository.deleteAll();
@@ -346,7 +350,23 @@ class Phase2HardeningAndConcurrencyTest {
         assertNotNull(redirectedUrl);
         assertTrue(redirectedUrl.startsWith("http://localhost:3000/oauth2/redirect#token="),
                 "JWT must be placed in URL fragment to avoid query string leakage: " + redirectedUrl);
+        assertTrue(redirectedUrl.contains("&refreshToken="),
+                "OAuth2 redirect must include refreshToken in fragment: " + redirectedUrl);
         assertFalse(redirectedUrl.contains("?token="));
+
+        OAuth2AuthenticationFailureHandler failureHandler = new OAuth2AuthenticationFailureHandler(
+                new HttpCookieOAuth2AuthorizationRequestRepository()
+        );
+        ReflectionTestUtils.setField(failureHandler, "redirectUri", "http://localhost:3000/oauth2/redirect");
+        MockHttpServletResponse failResp = new MockHttpServletResponse();
+        failureHandler.onAuthenticationFailure(request, failResp,
+                new BadCredentialsException("Simulated internal SQL stack trace"));
+        String failUrl = failResp.getRedirectedUrl();
+        assertNotNull(failUrl);
+        assertTrue(failUrl.startsWith("http://localhost:3000/oauth2/redirect#error="),
+                "OAuth2 failure must use fragment rather than query param: " + failUrl);
+        assertFalse(failUrl.contains("?error="));
+        assertFalse(failUrl.contains("SQL"), "OAuth2 failure must sanitize raw exception message");
     }
 
     @Test

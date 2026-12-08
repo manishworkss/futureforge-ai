@@ -63,6 +63,10 @@ public class GroqAiService {
         return sendRequest(messages, false);
     }
 
+    public String getModelName() {
+        return model;
+    }
+
     private String sendRequest(List<Map<String, String>> messages, boolean jsonMode) {
         try {
             Map<String, Object> requestBody = new HashMap<>();
@@ -106,7 +110,12 @@ public class GroqAiService {
             throw e;
         } catch (WebClientResponseException e) {
             int code = e.getStatusCode().value();
-            log.error("Groq API HTTP error status={}: {}", code, e.getResponseBodyAsString());
+            String body = e.getResponseBodyAsString();
+            log.error("Groq API HTTP error status={}: {}", code, body);
+            if (code == 400 && jsonMode && body != null && body.contains("json_validate_failed")) {
+                log.warn("Groq strict json_object validator rejected generation; falling back to single non-strict JSON attempt");
+                return sendRequest(messages, false);
+            }
             if (code == 429) {
                 throw new UpstreamServiceException("AI service is currently rate-limited. Please retry in a few seconds.", e);
             }

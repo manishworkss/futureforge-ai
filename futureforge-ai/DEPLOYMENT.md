@@ -1,63 +1,54 @@
-# FutureForge AI - Deployment Guide
+# Deploying FutureForge AI Backend
 
-This guide covers everything you need to deploy FutureForge AI as a production-ready SaaS.
+This Spring Boot backend is built and tested against **Java 17 (LTS)** and **MySQL 8.x** with **Flyway** schema migrations (`ddl-auto=validate` in production).
 
-## Architecture
-- **Frontend:** React + Vite deployed to **Vercel**
-- **Backend:** Spring Boot (Java 25) deployed to **Render** or **Railway**
-- **Database:** Managed MySQL (e.g. Render, PlanetScale, Railway)
+## 1. Prerequisites & Environment Variables
 
----
+Copy `futureforge-ai/.env.example` or configure these variables in your runtime environment:
 
-## 1. Database Setup (Render / Railway)
-1. Create a new MySQL instance.
-2. Note the connection URI, Username, and Password.
-
-## 2. Backend Deployment (Render / Railway)
-
-1. Connect your GitHub repository to Render/Railway.
-2. Select the `futureforge-ai` folder as the root directory.
-3. **Build Command:** `./mvnw clean package -DskipTests`
-4. **Start Command:** `java -jar target/futureforge-ai-1.0.0.jar --spring.profiles.active=prod`
-
-### Required Environment Variables
-
-You MUST configure the following environment variables in your deployment dashboard:
-
-| Variable | Description | Example |
-|---|---|---|
-| `SPRING_DATASOURCE_URL` | JDBC URL for MySQL | `jdbc:mysql://host:3306/db_name` |
-| `SPRING_DATASOURCE_USERNAME` | MySQL user | `root` |
-| `SPRING_DATASOURCE_PASSWORD` | MySQL password | `secret123` |
-| `JWT_SECRET` | Secret key for generating JWTs | `a-very-long-base64-encoded-secret` |
-| `GROQ_API_KEY` | Groq / Llama3 API Key | `gsk_...` |
-| `GOOGLE_CLIENT_ID` | Google OAuth2 ID | `...apps.googleusercontent.com` |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth2 Secret | `GOCSPX-...` |
-| `MAIL_USERNAME` | SMTP Email (Gmail) | `your.email@gmail.com` |
-| `MAIL_PASSWORD` | App Password for Gmail | `abcd efgh ijkl mnop` |
+| Variable | Description |
+| :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | Set to `prod` in production (`flyway.enabled=true`, `ddl-auto=validate`, Swagger disabled) |
+| `SPRING_DATASOURCE_URL` | JDBC MySQL 8.x URL (`jdbc:mysql://<host>:3306/<db>?...`) |
+| `SPRING_DATASOURCE_USERNAME` | Database username |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `JWT_SECRET` | Cryptographically random secret (>= 64 characters / 256+ bits) |
+| `GROQ_API_KEY` | Groq LLM API key |
+| `GROQ_MODEL` | LLM model identifier (default `openai/gpt-oss-120b`) |
+| `BREVO_API_KEY` | Primary HTTP transactional email API key for OTP / reset delivery |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | Optional SMTP fallback credentials if Brevo is omitted |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth2 credentials |
+| `OAUTH2_REDIRECT_URI` | Frontend callback URL (e.g. `https://your-app.vercel.app/oauth2/redirect`) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
 
 ---
 
-## 3. Frontend Deployment (Vercel)
+## 2. Running Locally
 
-1. Connect your GitHub repository to Vercel.
-2. Select the `futureforge-ui` folder as the Root Directory.
-3. Framework Preset: **Vite**
-4. **Build Command:** `npm run build`
-5. **Output Directory:** `dist`
+```bash
+cd futureforge-ai
+./mvnw spring-boot:run
+```
 
-### Required Environment Variables
+For production verification locally:
+```bash
+./mvnw clean package -DskipTests -B
+java -Dspring.profiles.active=prod -jar target/futureforge-ai-1.0.0.jar
+```
 
-| Variable | Description | Example |
-|---|---|---|
-| `VITE_API_URL` | Production Backend URL | `https://futureforge-api.onrender.com` |
-
-> **Note:** `src/lib/api.ts` reads `import.meta.env.VITE_API_URL` and falls back to `http://localhost:8080` in local development.
+Verify health & live DB connectivity:
+```bash
+curl -fsS http://localhost:8080/health
+```
+Expected `200 OK`: `{"status":"UP","database":"UP","service":"FutureForge AI Backend","timestamp":...}` (returns `503` if MySQL is unreachable).
 
 ---
 
-## Production Checklist
-- [ ] Database is accessible from the internet.
-- [ ] Backend is running with `prod` profile and returns `200 OK` on health endpoints.
-- [ ] Frontend can communicate with Backend (CORS is properly configured).
-- [ ] Google OAuth redirect URI is updated in Google Cloud Console to point to the production backend URL (`https://.../login/oauth2/code/google`).
+## 3. Deploying with Docker (Render / Cloud Run / VPS)
+
+```bash
+docker build -t futureforge-ai:latest ./futureforge-ai
+docker run -p 8080:8080 --env-file futureforge-ai/.env -e SPRING_PROFILES_ACTIVE=prod futureforge-ai:latest
+```
+
+Ensure **Root Directory** is configured to `futureforge-ai` when deploying via platform Dockerfiles.

@@ -11,9 +11,22 @@ import com.futureforge.ai.repository.AuthAuditLogRepository;
 import com.futureforge.ai.repository.OTPVerificationRepository;
 import com.futureforge.ai.repository.RevokedTokenRepository;
 import com.futureforge.ai.repository.UserRepository;
+import com.futureforge.ai.security.oauth2.CustomOAuth2UserService;
 import com.futureforge.ai.service.AuthRateLimiter;
 import com.futureforge.ai.service.EmailService;
 import com.futureforge.ai.service.JwtService;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +63,7 @@ class Phase4PasswordResetAndSessionTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
     @Autowired private AuthRateLimiter authRateLimiter;
+    @Autowired private CustomOAuth2UserService customOAuth2UserService;
 
     @MockBean private EmailService emailService;
 
@@ -143,10 +157,101 @@ class Phase4PasswordResetAndSessionTest {
         LoginRequest newLogin = new LoginRequest();
         newLogin.setEmail("reset-p4@futureforge.ai");
         newLogin.setPassword("NewSecurePass456!");
-        mockMvc.perform(post("/api/auth/login")
+        String loginResp = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(newLogin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.token").isNotEmpty());
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        String accessToken = objectMapper.readTree(loginResp).path("data").path("token").asText();
+        String refreshToken = objectMapper.readTree(loginResp).path("data").path("refreshToken").asText();
+
+        // Refresh token must NOT be accepted as a Bearer API access token
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + refreshToken))
+                .andExpect(status().isUnauthorized());
+
+        // Exchange refreshToken for rotated pair
+        String refreshResp = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        String rotatedAccess = objectMapper.readTree(refreshResp).path("data").path("token").asText();
+        String rotatedRefresh = objectMapper.readTree(refreshResp).path("data").path("refreshToken").asText();
+        assertNotEquals(refreshToken, rotatedRefresh, "Refresh token must rotate on exchange");
+
+        // Replaying consumed refreshToken must fail with 401
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // Logout with optional refreshToken revokes BOTH tokens immediately
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + rotatedAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + rotatedRefresh + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + rotatedAccess))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + rotatedRefresh + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("CustomOAuth2UserService linking verified LOCAL user keeps LOCAL provider and password reset")
+    void oauthLinkingPreservesLocalProviderAndHealthControllerDownReturns503() throws Exception {
+        ClientRegistration registration = ClientRegistration.withRegistrationId("google")
+                .clientId("cid")
+                .clientSecret("csec")
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("http://localhost/cb")
+                .authorizationUri("https://accounts.google.com/o/oauth2/v2/auth")
+                .tokenUri("https://oauth2.googleapis.com/token")
+                .userInfoUri("https://openidconnect.googleapis.com/v1/userinfo")
+                .userNameAttributeName("sub")
+                .build();
+        OAuth2AccessToken accessToken = new OAuth2AccessToken(
+                OAuth2AccessToken.TokenType.BEARER, "fake-access", Instant.now(), Instant.now().plusSeconds(300));
+        OAuth2UserRequest userRequest = new OAuth2UserRequest(registration, accessToken);
+        DefaultOAuth2User oauthUser = new DefaultOAuth2User(
+                List.of(),
+                Map.of("sub", "google-linked-sub-99", "email", "reset-p4@futureforge.ai", "name", "Reset Tester"),
+                "sub"
+        );
+
+        Object targetService = AopTestUtils.getTargetObject(customOAuth2UserService);
+        ReflectionTestUtils.invokeMethod(targetService, "processOAuth2User", userRequest, oauthUser);
+
+        User reloaded = userRepository.findByEmail("reset-p4@futureforge.ai").orElseThrow();
+        assertEquals(AuthProvider.LOCAL, reloaded.getProvider(),
+                "Linking Google to verified LOCAL user must preserve AuthProvider.LOCAL");
+        assertEquals("google-linked-sub-99", reloaded.getProviderId());
+
+        SendOtpRequest resetOtpReq = new SendOtpRequest();
+        resetOtpReq.setEmail("reset-p4@futureforge.ai");
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(resetOtpReq)))
+                .andExpect(status().isOk());
+
+        verify(emailService, timeout(2000)).sendOtpEmail(eq("reset-p4@futureforge.ai"), anyString());
+
+        JdbcTemplate failingJdbc = mock(JdbcTemplate.class);
+        when(failingJdbc.queryForObject("SELECT 1", Integer.class)).thenThrow(new RuntimeException("DB connection refused"));
+        com.futureforge.ai.controller.HealthController degraded = new com.futureforge.ai.controller.HealthController(failingJdbc);
+        assertEquals(503, degraded.healthCheck().getStatusCode().value());
+        assertEquals("DOWN", degraded.healthCheck().getBody().get("database"));
     }
 }

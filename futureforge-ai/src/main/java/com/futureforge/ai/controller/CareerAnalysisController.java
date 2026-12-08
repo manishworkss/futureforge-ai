@@ -48,4 +48,13 @@ public class CareerAnalysisController {
         CareerAnalysisResponse response = careerAnalysisService.getAnalysisById(user, id);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
+
+    @DeleteMapping("/analyses/{id}")
+    @Operation(summary = "Delete a specific career analysis")
+    public ResponseEntity<ApiResponse<Void>> deleteAnalysis(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id) {
+        careerAnalysisService.deleteAnalysis(user, id);
+        return ResponseEntity.ok(ApiResponse.success("Career analysis deleted successfully", null));
+    }
 }

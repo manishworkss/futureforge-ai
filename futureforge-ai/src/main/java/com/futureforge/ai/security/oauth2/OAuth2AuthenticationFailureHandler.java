@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 @Component
 @RequiredArgsConstructor
@@ -22,12 +24,25 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
 
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException {
+        String safeMessage = sanitizeErrorMessage(exception);
+        String encoded = URLEncoder.encode(safeMessage, StandardCharsets.UTF_8).replace("+", "%20");
         String targetUrl = UriComponentsBuilder.fromUriString(redirectUri)
-                .queryParam("error", exception.getLocalizedMessage())
+                .fragment("error=" + encoded)
                 .build().toUriString();
 
         httpCookieOAuth2AuthorizationRequestRepository.removeAuthorizationRequestCookies(request, response);
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
+    }
+
+    private String sanitizeErrorMessage(AuthenticationException exception) {
+        if (exception == null || exception.getMessage() == null || exception.getMessage().isBlank()) {
+            return "Google sign-in failed. Please try again.";
+        }
+        String raw = exception.getMessage().trim();
+        if (raw.contains("not verified")) {
+            return "Your local account email is not verified yet. Please sign in with your password or reset it.";
+        }
+        return "Google sign-in failed. Please try again.";
     }
 }

@@ -74,6 +74,19 @@ public class CareerAnalysisService {
         return mapToResponse(analysis);
     }
 
+    @Transactional
+    public void deleteAnalysis(User user, Long analysisId) {
+        CareerAnalysis analysis = analysisRepository.findById(analysisId)
+                .orElseThrow(() -> new ResourceNotFoundException("Career Analysis", "id", analysisId));
+
+        if (!analysis.getUser().getId().equals(user.getId())) {
+            throw new ResourceNotFoundException("Career Analysis", "id", analysisId);
+        }
+
+        analysisRepository.delete(analysis);
+        log.info("Career analysis {} deleted for user: {}", analysisId, user.getEmail());
+    }
+
     private String getJsonText(JsonNode json, String field) {
         JsonNode node = json.get(field);
         if (node == null || node.isNull()) return null;

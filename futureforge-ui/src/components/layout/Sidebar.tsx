@@ -1,8 +1,7 @@
-import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Compass, LayoutDashboard, Target, MessageSquare, User, LogOut, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import api from '@/lib/api'
+import api, { clearAuthTokens } from '@/lib/api'
 
 interface SidebarProps {
   className?: string;
@@ -73,11 +72,12 @@ export const Sidebar = ({ className, onNavigate }: SidebarProps) => {
           type="button"
           onClick={async () => {
             try {
-              await api.post('/api/auth/logout');
+              const refreshToken = localStorage.getItem('refreshToken');
+              await api.post('/api/auth/logout', refreshToken ? { refreshToken } : {});
             } catch {
               // Ensure local session clears even if offline
             } finally {
-              localStorage.removeItem('accessToken');
+              clearAuthTokens();
               window.location.href = '/auth/login';
             }
           }}

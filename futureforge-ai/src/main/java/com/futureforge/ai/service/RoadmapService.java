@@ -48,7 +48,7 @@ public class RoadmapService {
 
         log.info("Generating roadmap for user: {} targeting: {}", user.getEmail(), request.getTargetRole());
         String aiResponse = aiOrchestrationService.generateRoadmap(
-                user, request.getTargetRole(), preferences, request.getAssessmentContext());
+                user, request.getTargetRole(), preferences, request.getAssessmentContext(), request.getDesiredWeeks());
 
         JsonNode json = aiJsonParser.parseTree(aiResponse, "roadmap");
 
@@ -74,16 +74,22 @@ public class RoadmapService {
 
         int defaultWeeks = request.getDesiredWeeks() != null ? request.getDesiredWeeks() : milestonesNode.size();
         int weeks = json.has("estimatedWeeks") ? json.get("estimatedWeeks").asInt(defaultWeeks) : defaultWeeks;
-        roadmap.setEstimatedWeeks(weeks);
+        if (weeks <= 0) {
+            weeks = milestonesNode.size();
+        }
+        roadmap.setEstimatedWeeks(Math.min(weeks, 52));
 
         int order = 0;
         for (JsonNode m : milestonesNode) {
-            String title = getJsonText(m, "title", "Week " + (order + 1));
+            int expectedWeek = order + 1;
+            int rawWeek = m.has("weekNumber") ? m.get("weekNumber").asInt(expectedWeek) : expectedWeek;
+            int normalizedWeek = rawWeek == expectedWeek ? rawWeek : expectedWeek;
+            String title = getJsonText(m, "title", "Week " + expectedWeek);
             if (title.isBlank()) {
-                title = "Phase " + (order + 1);
+                title = "Phase " + expectedWeek;
             }
             RoadmapMilestone milestone = RoadmapMilestone.builder()
-                    .weekNumber(m.has("weekNumber") ? m.get("weekNumber").asInt(order + 1) : order + 1)
+                    .weekNumber(normalizedWeek)
                     .title(title)
                     .description(getJsonText(m, "description", ""))
                     .resources(extractResourcesText(m.get("resources")))

@@ -1,6 +1,8 @@
 package com.futureforge.ai.service;
 
 import com.futureforge.ai.dto.request.LoginRequest;
+import com.futureforge.ai.dto.request.LogoutRequest;
+import com.futureforge.ai.dto.request.RefreshTokenRequest;
 import com.futureforge.ai.dto.request.ResetPasswordRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
 import com.futureforge.ai.dto.response.AuthResponse;
@@ -110,26 +112,82 @@ public class AuthService {
     }
 
     @Transactional
-    public void logout(String authHeader, User user, String ipAddress) {
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String jwt = authHeader.substring(7).trim();
-            if (!jwt.isEmpty()) {
-                try {
-                    String jti = jwtService.extractJti(jwt);
-                    Date exp = jwtService.extractExpirationDate(jwt);
-                    if (jti != null && !revokedTokenRepository.existsByJti(jti)) {
-                        revokedTokenRepository.save(RevokedToken.builder()
-                                .jti(jti)
-                                .expiresAt(exp.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime())
-                                .build());
-                    }
-                } catch (Exception ignored) {
-                    // Token already invalid/expired
-                }
+    public AuthResponse refresh(RefreshTokenRequest request, String ipAddress) {
+        String refreshToken = request.getRefreshToken() != null ? request.getRefreshToken().trim() : "";
+        if (refreshToken.isEmpty()) {
+            throw new UnauthorizedException("Invalid or expired refresh token");
+        }
+
+        final String jti;
+        final String email;
+        try {
+            jti = jwtService.extractJti(refreshToken);
+            email = jwtService.extractUsername(refreshToken);
+        } catch (Exception e) {
+            throw new UnauthorizedException("Invalid or expired refresh token");
+        }
+
+        if (jti != null && revokedTokenRepository.existsByJti(jti)) {
+            throw new UnauthorizedException("Refresh token has been revoked");
+        }
+
+        User user = userRepository.findByEmail(normalizeEmail(email))
+                .orElseThrow(() -> new UnauthorizedException("Invalid or expired refresh token"));
+
+        if (!user.isEnabled() || !user.isAccountNonLocked()) {
+            throw new UnauthorizedException("Account is disabled or locked");
+        }
+
+        try {
+            if (!jwtService.isRefreshTokenValid(refreshToken, user)) {
+                throw new UnauthorizedException("Invalid or expired refresh token");
             }
+        } catch (UnauthorizedException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new UnauthorizedException("Invalid or expired refresh token");
+        }
+
+        // Rotate: revoke consumed refresh token so replay fails cleanly
+        revokeJwtIfValid(refreshToken);
+        logAudit(user.getEmail(), "TOKEN_REFRESH", ipAddress);
+        return buildAuthResponse(user, false);
+    }
+
+    @Transactional
+    public void logout(String authHeader, User user, String ipAddress) {
+        logout(authHeader, null, user, ipAddress);
+    }
+
+    @Transactional
+    public void logout(String authHeader, LogoutRequest logoutRequest, User user, String ipAddress) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            revokeJwtIfValid(authHeader.substring(7).trim());
+        }
+        if (logoutRequest != null && logoutRequest.getRefreshToken() != null
+                && !logoutRequest.getRefreshToken().isBlank()) {
+            revokeJwtIfValid(logoutRequest.getRefreshToken().trim());
         }
         if (user != null) {
             logAudit(user.getEmail(), "LOGOUT", ipAddress);
+        }
+    }
+
+    private void revokeJwtIfValid(String jwt) {
+        if (jwt == null || jwt.isEmpty()) {
+            return;
+        }
+        try {
+            String jti = jwtService.extractJti(jwt);
+            Date exp = jwtService.extractExpirationDate(jwt);
+            if (jti != null && !revokedTokenRepository.existsByJti(jti)) {
+                revokedTokenRepository.save(RevokedToken.builder()
+                        .jti(jti)
+                        .expiresAt(exp.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime())
+                        .build());
+            }
+        } catch (Exception ignored) {
+            // Token already invalid/expired
         }
     }
 
@@ -177,10 +235,12 @@ public class AuthService {
 
     public AuthResponse buildAuthResponse(User user, boolean rememberMe) {
         String accessToken = jwtService.generateAccessToken(user, rememberMe);
+        String refreshToken = jwtService.generateRefreshToken(user);
         long expiresIn = rememberMe ? 30L * 24 * 60 * 60 * 1000 : jwtService.getAccessTokenExpiration();
 
         return AuthResponse.builder()
                 .token(accessToken)
+                .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .expiresIn(expiresIn)
                 .user(AuthResponse.UserResponse.builder()

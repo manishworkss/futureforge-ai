@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import api, { getApiErrorMessage } from '@/lib/api'
 import { motion } from 'framer-motion'
-import { LineChart, Sparkles, Target, AlertTriangle, BookOpen, CheckCircle, ArrowRight, BrainCircuit, Trophy } from 'lucide-react'
+import { LineChart, Sparkles, Target, AlertTriangle, BookOpen, CheckCircle, ArrowRight, BrainCircuit, Trophy, Trash2 } from 'lucide-react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 
 interface RawCareerAnalysis {
@@ -64,10 +64,12 @@ export const CareerAnalysis = () => {
   const navigate = useNavigate();
   const prefillDomain = searchParams.get('domain') || '';
 
+  const [analysesList, setAnalysesList] = useState<RawCareerAnalysis[]>([]);
   const [data, setData] = useState<AnalysisResponse | null>(null);
   const [targetDomain, setTargetDomain] = useState(prefillDomain);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +77,7 @@ export const CareerAnalysis = () => {
       .then((response) => {
         if (cancelled) return;
         const analyses = (response.data.data || []) as RawCareerAnalysis[];
+        setAnalysesList(analyses);
         if (analyses.length > 0) {
           if (prefillDomain) {
             const matched = analyses.find((a) => a.analysisInput?.toLowerCase() === prefillDomain.toLowerCase());
@@ -108,12 +111,30 @@ export const CareerAnalysis = () => {
     setIsGenerating(true);
     try {
       const response = await api.post('/api/career/analyze', { careerGoal: targetDomain.trim() });
-      setData(parseAnalysisResponse(response.data.data as RawCareerAnalysis, targetDomain.trim()));
+      const created = response.data.data as RawCareerAnalysis;
+      setAnalysesList((prev) => [created, ...prev.filter((a) => a.id !== created.id)]);
+      setData(parseAnalysisResponse(created, targetDomain.trim()));
       toast.success('Career analysis generated!');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Failed to generate analysis'));
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleDeleteAnalysis = async () => {
+    if (!data || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/api/career/analyses/${data.id}`);
+      const remaining = analysesList.filter((a) => a.id !== data.id);
+      setAnalysesList(remaining);
+      setData(remaining.length > 0 ? parseAnalysisResponse(remaining[0]) : null);
+      toast.success('Career analysis deleted.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to delete analysis'));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -188,17 +209,48 @@ export const CareerAnalysis = () => {
             </p>
           </div>
           
-          <form onSubmit={handleGenerate} className="flex items-center space-x-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-full lg:w-auto">
-            <Input 
-              placeholder="New target domain..." 
-              value={targetDomain}
-              onChange={(e) => setTargetDomain(e.target.value)}
-              className="border-0 focus-visible:ring-0 shadow-none h-10 w-full lg:w-[250px]"
-            />
-            <Button type="submit" disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-5 shrink-0 rounded-lg">
-              {isGenerating ? "Analyzing..." : <><Sparkles className="h-4 w-4 mr-2" /> New Analysis</>}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+            {analysesList.length > 1 && (
+              <select
+                aria-label="Select saved career analysis"
+                value={data.id}
+                onChange={(e) => {
+                  const chosen = analysesList.find((a) => a.id === Number(e.target.value));
+                  if (chosen) setData(parseAnalysisResponse(chosen));
+                }}
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {analysesList.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.analysisInput || `Analysis #${item.id}`} {item.careerFitScore ? `(${item.careerFitScore})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <form onSubmit={handleGenerate} className="flex items-center space-x-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-full lg:w-auto">
+              <Input 
+                placeholder="New target domain..." 
+                value={targetDomain}
+                onChange={(e) => setTargetDomain(e.target.value)}
+                className="border-0 focus-visible:ring-0 shadow-none h-10 w-full lg:w-[220px]"
+              />
+              <Button type="submit" disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-4 shrink-0 rounded-lg">
+                {isGenerating ? "Analyzing..." : <><Sparkles className="h-4 w-4 mr-2" /> New Analysis</>}
+              </Button>
+            </form>
+
+            <Button
+              type="button"
+              variant="outline"
+              aria-label="Delete career analysis"
+              onClick={handleDeleteAnalysis}
+              disabled={isDeleting}
+              className="h-11 px-3 border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-200 rounded-xl shrink-0"
+            >
+              <Trash2 className="h-4 w-4" />
             </Button>
-          </form>
+          </div>
         </div>
 
         {/* Executive Overview Banner with Fit Score */}

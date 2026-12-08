@@ -18,20 +18,25 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
 })
-@DisplayName("Flyway V1+V2 Migration & Hibernate Schema Validation Test")
+@DisplayName("Flyway V1+V2+V3 Migration & Hibernate Schema Validation Test")
 class FlywaySchemaValidationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("Flyway V1 and V2 migrations execute cleanly and pass Hibernate ddl-auto=validate")
+    @DisplayName("Flyway V1, V2, and V3 migrations execute cleanly and pass Hibernate ddl-auto=validate")
     void flywayMigrationsMatchJpaEntities() {
         Integer historyCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = TRUE",
                 Integer.class
         );
         assertNotNull(historyCount);
-        assertTrue(historyCount >= 2, "Expected both V1 and V2 migrations applied successfully");
+        assertTrue(historyCount >= 3, "Expected V1, V2, and V3 migrations applied successfully");
+
+        Integer attemptsCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM assessment_attempts", Integer.class);
+        Integer telemetryCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ai_interaction_telemetry", Integer.class);
+        assertNotNull(attemptsCount);
+        assertNotNull(telemetryCount);
     }
 }

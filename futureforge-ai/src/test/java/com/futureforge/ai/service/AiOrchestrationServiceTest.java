@@ -2,6 +2,8 @@ package com.futureforge.ai.service;
 
 import com.futureforge.ai.entity.*;
 import com.futureforge.ai.entity.enums.Role;
+import com.futureforge.ai.exception.UpstreamServiceException;
+import com.futureforge.ai.repository.AiInteractionTelemetryRepository;
 import com.futureforge.ai.repository.CareerAnalysisRepository;
 import com.futureforge.ai.repository.ChatMessageRepository;
 import com.futureforge.ai.repository.RoadmapRepository;
@@ -42,13 +44,24 @@ class AiOrchestrationServiceTest {
     @Mock
     private ChatMessageRepository chatMessageRepository;
 
-    @InjectMocks
+    @Mock
+    private AiInteractionTelemetryRepository telemetryRepository;
+
     private AiOrchestrationService aiOrchestrationService;
 
     private User testUser;
 
     @BeforeEach
     void setUp() {
+        aiOrchestrationService = new AiOrchestrationService(
+                groqAiService,
+                profileService,
+                careerAnalysisRepository,
+                roadmapRepository,
+                chatMessageRepository,
+                new CuratedCurriculumCatalog(),
+                telemetryRepository
+        );
         testUser = User.builder()
                 .id(42L)
                 .fullName("Sarah Connor")
@@ -213,5 +226,44 @@ class AiOrchestrationServiceTest {
         assertNotNull(result);
         assertTrue(result.contains("\"correct\": true"));
         assertTrue(result.contains("O(N)"));
+    }
+
+    @Test
+    @DisplayName("Should enforce desiredWeeks in roadmap prompt, ground curated docs, and record AI telemetry")
+    void shouldGroundRoadmapCatalogAndRecordTelemetry() {
+        when(profileService.buildProfileContext(testUser)).thenReturn("Skills: Java, Spring Boot");
+        when(careerAnalysisRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
+        when(groqAiService.getModelName()).thenReturn("openai/gpt-oss-120b");
+        when(groqAiService.chatAsJson(anyString(), anyString())).thenReturn("{\"title\":\"T\",\"milestones\":[]}");
+
+        aiOrchestrationService.generateRoadmap(testUser, "Backend & Distributed Systems", "", "", 6);
+
+        ArgumentCaptor<String> sysCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> userCaptor = ArgumentCaptor.forClass(String.class);
+        verify(groqAiService).chatAsJson(sysCaptor.capture(), userCaptor.capture());
+
+        assertTrue(sysCaptor.getValue().contains("EXACTLY 6 sequential weekly milestones"));
+        assertTrue(sysCaptor.getValue().contains("https://spring.io/guides"));
+
+        ArgumentCaptor<AiInteractionTelemetry> telCaptor = ArgumentCaptor.forClass(AiInteractionTelemetry.class);
+        verify(telemetryRepository).save(telCaptor.capture());
+        assertEquals("ROADMAP_GENERATION", telCaptor.getValue().getWorkflow());
+        assertEquals(AiOrchestrationService.PROMPT_VERSION, telCaptor.getValue().getPromptVersion());
+        assertTrue(telCaptor.getValue().getSuccess());
+    }
+
+    @Test
+    @DisplayName("Should record failure telemetry and rethrow when Groq upstream throws")
+    void shouldRecordFailureTelemetryOnError() {
+        when(groqAiService.getModelName()).thenReturn("openai/gpt-oss-120b");
+        when(groqAiService.chatAsJson(anyString(), anyString())).thenThrow(new UpstreamServiceException("timeout"));
+
+        assertThrows(UpstreamServiceException.class,
+                () -> aiOrchestrationService.evaluateCodeSnippet("T", "D", "int f(){return 1;}"));
+
+        ArgumentCaptor<AiInteractionTelemetry> telCaptor = ArgumentCaptor.forClass(AiInteractionTelemetry.class);
+        verify(telemetryRepository).save(telCaptor.capture());
+        assertFalse(telCaptor.getValue().getSuccess());
+        assertEquals("UpstreamServiceException", telCaptor.getValue().getErrorType());
     }
 }

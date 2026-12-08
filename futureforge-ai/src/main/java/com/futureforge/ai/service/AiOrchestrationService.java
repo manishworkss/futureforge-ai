@@ -1,41 +1,77 @@
 package com.futureforge.ai.service;
 
+import com.futureforge.ai.entity.AiInteractionTelemetry;
 import com.futureforge.ai.entity.CareerAnalysis;
 import com.futureforge.ai.entity.ChatMessage;
 import com.futureforge.ai.entity.Roadmap;
 import com.futureforge.ai.entity.RoadmapMilestone;
 import com.futureforge.ai.entity.User;
+import com.futureforge.ai.repository.AiInteractionTelemetryRepository;
 import com.futureforge.ai.repository.CareerAnalysisRepository;
 import com.futureforge.ai.repository.ChatMessageRepository;
 import com.futureforge.ai.repository.RoadmapRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class AiOrchestrationService {
 
-    public static final String PROMPT_VERSION = "v2.1-calibrated";
+    public static final String PROMPT_VERSION = "v2.2-enterprise";
 
     private final GroqAiService groqAiService;
     private final ProfileService profileService;
     private final CareerAnalysisRepository careerAnalysisRepository;
     private final RoadmapRepository roadmapRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final CuratedCurriculumCatalog curriculumCatalog;
+    private final AiInteractionTelemetryRepository telemetryRepository;
+
+    @Autowired
+    public AiOrchestrationService(
+            GroqAiService groqAiService,
+            ProfileService profileService,
+            CareerAnalysisRepository careerAnalysisRepository,
+            RoadmapRepository roadmapRepository,
+            ChatMessageRepository chatMessageRepository,
+            CuratedCurriculumCatalog curriculumCatalog,
+            AiInteractionTelemetryRepository telemetryRepository) {
+        this.groqAiService = groqAiService;
+        this.profileService = profileService;
+        this.careerAnalysisRepository = careerAnalysisRepository;
+        this.roadmapRepository = roadmapRepository;
+        this.chatMessageRepository = chatMessageRepository;
+        this.curriculumCatalog = curriculumCatalog != null ? curriculumCatalog : new CuratedCurriculumCatalog();
+        this.telemetryRepository = telemetryRepository;
+    }
+
+    public AiOrchestrationService(
+            GroqAiService groqAiService,
+            ProfileService profileService,
+            CareerAnalysisRepository careerAnalysisRepository,
+            RoadmapRepository roadmapRepository,
+            ChatMessageRepository chatMessageRepository) {
+        this(groqAiService, profileService, careerAnalysisRepository, roadmapRepository,
+                chatMessageRepository, new CuratedCurriculumCatalog(), null);
+    }
 
     public String generateDomainRecommendations(User user) {
         String profileContext = sanitizeContext(profileService.buildProfileContext(user), 3000);
+        String taxonomySummary = curriculumCatalog.getTaxonomySummary();
 
         String systemPrompt = """
                 You are 'Oracle', an elite IT Career Strategist AI and Tech Talent Architect.
-                Analyze the candidate's verified skills, academic background, semester progression, and interests to recommend the top 3 high-growth tech domains with the highest market demand and strongest trajectory alignment (e.g., Cloud & Platform Engineering, Full-Stack Distributed Systems, Machine Learning & AI Systems, Cybersecurity & Application Security, Data Engineering & Analytics, DevOps & SRE).
-                
+                Analyze the candidate's verified skills, academic background, semester progression, and interests to recommend the top 3 high-growth tech domains with the highest market demand and strongest trajectory alignment.
+
+                VERIFIED INDUSTRY TRACK TAXONOMY:
+                """ + taxonomySummary + """
+
                 For each domain:
                 - Do NOT hallucinate skills they do not possess.
                 - Calibrate matchPercentage (integer 0-100) using strict prerequisite overlap:
@@ -61,12 +97,14 @@ public class AiOrchestrationService {
 
         String userMessage = String.format("## Candidate Neural Profile:\n%s\n\nSynthesize optimal career domain trajectories.", profileContext);
 
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(user != null ? user.getId() : null, "DOMAIN_RECOMMENDATIONS",
+                () -> groqAiService.chatAsJson(systemPrompt, userMessage));
     }
 
     public String generateCareerAnalysis(User user, String targetDomain) {
         String profileContext = sanitizeContext(profileService.buildProfileContext(user), 3000);
         String safeTargetDomain = sanitizeContext(targetDomain, 500);
+        String trackGrounding = curriculumCatalog.getGroundingPromptForRole(safeTargetDomain);
 
         String systemPrompt = """
                 You are 'Oracle', an elite IT Career Strategist AI and Technical Hiring Director.
@@ -77,6 +115,9 @@ public class AiOrchestrationService {
                 2. Frameworks, APIs & Database Architecture
                 3. Cloud, Containers & CI/CD Tooling
                 4. Production Engineering, Testing & System Design
+
+                VERIFIED COMPETENCY & RESOURCE GROUNDING:
+                """ + trackGrounding + """
                 
                 Your response MUST be exactly in the following JSON format ONLY, without markdown tags like ```json:
                 {
@@ -102,13 +143,20 @@ public class AiOrchestrationService {
                 "## Candidate Neural Profile:\n<candidate_profile>\n%s\n</candidate_profile>\n\n## Target Domain:\n<target_domain>\n%s\n</target_domain>\n\nExecute comprehensive gap analysis.",
                 profileContext, safeTargetDomain);
 
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(user != null ? user.getId() : null, "CAREER_ANALYSIS",
+                () -> groqAiService.chatAsJson(systemPrompt, userMessage));
     }
 
     public String generateRoadmap(User user, String targetRole, String preferences, String assessmentContext) {
+        return generateRoadmap(user, targetRole, preferences, assessmentContext, null);
+    }
+
+    public String generateRoadmap(User user, String targetRole, String preferences, String assessmentContext, Integer desiredWeeks) {
         String profileContext = sanitizeContext(profileService.buildProfileContext(user), 3000);
         String safeTargetRole = sanitizeContext(targetRole, 200);
-        
+        int targetWeeks = (desiredWeeks != null && desiredWeeks > 0) ? Math.min(desiredWeeks, 52) : 8;
+        String resourceCatalog = curriculumCatalog.getGroundingPromptForRole(safeTargetRole);
+
         List<CareerAnalysis> analyses = careerAnalysisRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         String analysisContext = "No prior gap analysis detected.";
         if (!analyses.isEmpty()) {
@@ -117,35 +165,40 @@ public class AiOrchestrationService {
                     latest.getWeaknesses(), latest.getCareerFitScore(), latest.getAnalysisResult());
         }
 
-        String systemPrompt = """
+        String systemPrompt = String.format("""
                 You are 'Oracle', an elite Principal Curriculum Architect and Staff Engineer.
                 Design a realistic, progressive week-by-week learning roadmap for the candidate to master the Target Role and bridge their identified technical weaknesses.
                 
                 IMPORTANT INSTRUCTIONS:
                 1. Explicitly address the technical weaknesses from their gap analysis.
                 2. Deeply incorporate the diagnostic assessment results: add remedial fundamentals if they struggled, or accelerate into advanced architectural patterns if they excelled.
-                3. For each milestone, provide:
-                   - weekNumber: sequential week number
+                3. STRICT DURATION REQUIREMENT: Generate EXACTLY %d sequential weekly milestones numbered weekNumber 1 through %d, and set "estimatedWeeks": %d.
+                4. For each milestone, provide:
+                   - weekNumber: sequential integer 1..%d
                    - title: crisp, technical topic title
                    - description: A 3-tier blueprint: (1) Core concepts to master, (2) Hands-on mini-project to build with specific tools, (3) Measurable exit criteria to prove readiness.
-                   - resources: 2-3 specific, high-quality, reputable learning resources WITH VALID DIRECT URLS (official documentation, roadmap.sh, top YouTube channels, or GitHub open-source repositories).
+                   - resources: 2-3 verified official documentation or authoritative engineering links from <verified_resource_catalog> below whenever applicable. NEVER invent broken or fabricated URLs.
+
+                <verified_resource_catalog>
+                %s
+                </verified_resource_catalog>
                 
                 Your response MUST be exactly in the following JSON format ONLY, without markdown tags like ```json:
                 {
                     "title": "Cloud Platform & Distributed Systems Engineer Roadmap",
                     "description": "An intense, milestone-driven curriculum engineered to transition your foundational backend skills into enterprise-grade cloud architecture.",
                     "difficultyLevel": "INTERMEDIATE",
-                    "estimatedWeeks": 12,
+                    "estimatedWeeks": %d,
                     "milestones": [
                         {
                             "weekNumber": 1,
                             "title": "Containerization & Multi-Stage Docker Builds",
                             "description": "Concepts: Container primitives, namespace isolation, multi-stage Dockerfiles. Project: Dockerize an existing Spring Boot API with a MySQL sidecar using docker-compose. Exit Criteria: Successfully spin up and health-check the full multi-service stack with a single command.",
-                            "resources": "1. Docker Official Documentation: https://docs.docker.com/get-started/\\n2. TechWorld with Nana Docker Course: https://www.youtube.com/c/TechWorldwithNana\\n3. Roadmap.sh DevOps Path: https://roadmap.sh/devops"
+                            "resources": "1. Docker Official Documentation: https://docs.docker.com/get-started/\\n2. Roadmap.sh DevOps Path: https://roadmap.sh/devops"
                         }
                     ]
                 }
-                """;
+                """, targetWeeks, targetWeeks, targetWeeks, targetWeeks, resourceCatalog, targetWeeks);
 
         String safeAssessment = sanitizeContext(assessmentContext, 3000);
         String safePreferences = sanitizeContext(preferences, 1000);
@@ -176,21 +229,26 @@ public class AiOrchestrationService {
                 %s
                 </user_preferences>
                 
-                Generate the curriculum matrix according to the specified JSON schema.
-                """, profileContext, safeTargetRole, sanitizeContext(analysisContext, 2000), safeAssessment, safePreferences);
+                Generate the curriculum matrix according to the specified JSON schema with %d weekly milestones.
+                """, profileContext, safeTargetRole, sanitizeContext(analysisContext, 2000), safeAssessment, safePreferences, targetWeeks);
 
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(user != null ? user.getId() : null, "ROADMAP_GENERATION",
+                () -> groqAiService.chatAsJson(systemPrompt, userMessage));
     }
 
     public String evaluateCodeSnippet(String taskTitle, String taskDescription, String codeSnippet) {
+        return evaluateCodeSnippet(null, taskTitle, taskDescription, codeSnippet);
+    }
+
+    public String evaluateCodeSnippet(User user, String taskTitle, String taskDescription, String codeSnippet) {
         String systemPrompt = """
                 You are 'Oracle', an elite automated code compiler, runtime evaluator, and senior code reviewer.
                 Analyze the candidate's submitted code snippet for the specified challenge.
 
                 CRITICAL COMPILATION & HARNESS CALIBRATION:
-                1. Candidates submit standalone methods/functions (for example `public ListNode reverse(ListNode head)` or `public int[] twoSum(int[] nums, int target)` in Java, or functions in Python/JS/C++) WITHOUT top-level `class` wrappers, `package` declarations, or boilerplate imports.
-                2. Mentally wrap standalone methods inside a synthetic harness (`class Solution { ... }`) with standard library imports (`java.util.*`) and standard LeetCode-style definitions (`ListNode`, `TreeNode`) BEFORE evaluating syntax and types.
-                3. NEVER fail valid standalone methods with top-level errors like `class, interface, or enum expected` or missing imports. Only report compilation errors for genuine syntax errors, type mismatches, or broken statements inside the submitted logic.
+                1. Candidates submit standalone methods/functions (for example `public ListNode reverse(ListNode head)` or `public int[] twoSum(int[] nums, int target)` in Java, `def solve(...)` in Python, `function solve(...)` in JavaScript/TypeScript, or STL functions in C++) WITHOUT top-level `class` wrappers, `package` declarations, `if __name__ == "__main__":`, or boilerplate imports.
+                2. Mentally wrap standalone methods inside a synthetic harness (`class Solution { ... }` with `java.util.*`, `ListNode`, `TreeNode` for Java; `typing` + Node helpers for Python; Node ESM runtime for JS; `#include <bits/stdc++.h>` for C++) BEFORE evaluating syntax and types.
+                3. NEVER fail valid standalone methods with top-level errors like `class, interface, or enum expected` or missing imports. Only report compilation errors for genuine syntax errors, indentation/syntax faults, type mismatches, or broken statements inside the submitted logic.
                 4. Evaluate algorithmic correctness across standard and edge-case inputs (empty, single-element, null/duplicates, large N) plus Big-O time/space complexity.
 
                 Return your response EXACTLY in the following JSON format ONLY, without markdown tags like ```json:
@@ -215,10 +273,15 @@ public class AiOrchestrationService {
         String userMessage = String.format(
                 "## Task:\n<challenge_title>\n%s\n</challenge_title>\n## Description:\n<challenge_description>\n%s\n</challenge_description>\n\n## User Code:\n<candidate_code>\n%s\n</candidate_code>",
                 safeTitle, safeDesc, safeCode);
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(user != null ? user.getId() : null, "CODE_EVALUATION",
+                () -> groqAiService.chatAsJson(systemPrompt, userMessage));
     }
 
     public String generateAssessment(String domain) {
+        return generateAssessment(null, domain);
+    }
+
+    public String generateAssessment(User user, String domain) {
         String systemPrompt = """
                 You are 'Oracle', a Senior Technical Interviewer and Staff Examiner.
                 Create a calibrated diagnostic skill assessment test for the given domain.
@@ -256,7 +319,8 @@ public class AiOrchestrationService {
 
         String safeDomain = sanitizeContext(domain, 200);
         String userMessage = "Generate assessment for Domain: " + safeDomain;
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(user != null ? user.getId() : null, "ASSESSMENT_GENERATION",
+                () -> groqAiService.chatAsJson(systemPrompt, userMessage));
     }
 
     public String generateMentorChatResponse(User user, Long sessionId) {
@@ -382,7 +446,8 @@ public class AiOrchestrationService {
             messages.add(Map.of("role", role, "content", msg.getContent()));
         }
 
-        return groqAiService.chatWithHistory(messages);
+        return executeLoggedCall(user != null ? user.getId() : null, "ORACLE_CHAT",
+                () -> groqAiService.chatWithHistory(messages));
     }
 
     public String parseResumeToProfile(String resumeText) {
@@ -412,7 +477,43 @@ public class AiOrchestrationService {
 
         String safeResume = sanitizeContext(resumeText, 15000);
         String userMessage = "Here is the raw resume text:\n\n<resume_text>\n" + safeResume + "\n</resume_text>";
-        return groqAiService.chatAsJson(systemPrompt, userMessage);
+        return executeLoggedCall(null, "RESUME_PARSE", () -> groqAiService.chatAsJson(systemPrompt, userMessage));
+    }
+
+    private String executeLoggedCall(Long userId, String workflow, Supplier<String> action) {
+        long startNs = System.nanoTime();
+        String modelName = groqAiService != null ? groqAiService.getModelName() : null;
+        try {
+            String result = action.get();
+            recordTelemetry(userId, workflow, modelName, (System.nanoTime() - startNs) / 1_000_000L, true, null);
+            return result;
+        } catch (RuntimeException ex) {
+            recordTelemetry(userId, workflow, modelName, (System.nanoTime() - startNs) / 1_000_000L, false,
+                    ex.getClass().getSimpleName());
+            throw ex;
+        }
+    }
+
+    private void recordTelemetry(Long userId, String workflow, String modelName, long latencyMs, boolean success, String errorType) {
+        if (telemetryRepository == null) {
+            return;
+        }
+        try {
+            String truncatedError = errorType != null && errorType.length() > 100
+                    ? errorType.substring(0, 100)
+                    : errorType;
+            telemetryRepository.save(AiInteractionTelemetry.builder()
+                    .userId(userId)
+                    .workflow(workflow)
+                    .promptVersion(PROMPT_VERSION)
+                    .modelName(modelName)
+                    .latencyMs(Math.max(0L, latencyMs))
+                    .success(success)
+                    .errorType(truncatedError)
+                    .build());
+        } catch (Exception logEx) {
+            log.warn("Failed to record AI telemetry for workflow {}: {}", workflow, logEx.getMessage());
+        }
     }
 
     private String sanitizeCodeInput(String input, int maxLength) {

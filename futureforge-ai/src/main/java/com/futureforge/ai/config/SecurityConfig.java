@@ -8,6 +8,7 @@ import com.futureforge.ai.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.futureforge.ai.security.oauth2.OAuth2AuthenticationSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -35,31 +36,40 @@ public class SecurityConfig {
     private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
     private final ObjectMapper objectMapper;
 
+    @Value("${springdoc.api-docs.enabled:true}")
+    private boolean apiDocsEnabled;
+
+    @Value("${springdoc.swagger-ui.enabled:true}")
+    private boolean swaggerUiEnabled;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
-                        .requestMatchers(
-                                "/",
-                                "/health",
-                                "/api/health",
-                                "/api/auth/send-otp",
-                                "/api/auth/verify-otp",
-                                "/api/auth/login",
-                                "/api/auth/forgot-password",
-                                "/api/auth/reset-password",
-                                "/oauth2/**",
-                                "/login/oauth2/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/api-docs/**",
-                                "/v3/api-docs/**"
-                        ).permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/api/auth/me", "/api/auth/logout").authenticated();
+                    auth.requestMatchers(
+                            "/",
+                            "/health",
+                            "/api/health",
+                            "/api/auth/send-otp",
+                            "/api/auth/verify-otp",
+                            "/api/auth/login",
+                            "/api/auth/refresh",
+                            "/api/auth/forgot-password",
+                            "/api/auth/reset-password",
+                            "/oauth2/**",
+                            "/login/oauth2/**"
+                    ).permitAll();
+                    if (swaggerUiEnabled) {
+                        auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    }
+                    if (apiDocsEnabled) {
+                        auth.requestMatchers("/api-docs/**", "/v3/api-docs/**").permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

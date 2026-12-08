@@ -46,11 +46,12 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
         
-        // Generate JWT Token using the same service used for Local Login
+        // Generate Access + Refresh JWT tokens using the same service used for Local Login
         String token = jwtService.generateAccessToken(oAuth2User.getUser());
+        String refreshToken = jwtService.generateRefreshToken(oAuth2User.getUser());
 
         return UriComponentsBuilder.fromUriString(redirectUri)
-                .fragment("token=" + token)
+                .fragment("token=" + token + "&refreshToken=" + refreshToken)
                 .build().toUriString();
     }
 }

@@ -60,7 +60,10 @@ class Phase3AiCalibrationAndExportTest {
     @Autowired private CareerAnalysisRepository careerAnalysisRepository;
     @Autowired private DomainRecommendationRepository domainRepository;
     @Autowired private RoadmapRepository roadmapRepository;
+    @Autowired private AssessmentAttemptRepository assessmentAttemptRepository;
+    @Autowired private AiInteractionTelemetryRepository telemetryRepository;
     @Autowired private RevokedTokenRepository revokedTokenRepository;
+    @Autowired private AuthRateLimiter authRateLimiter;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
     @Autowired private DomainRecommendationService domainService;
@@ -73,6 +76,7 @@ class Phase3AiCalibrationAndExportTest {
 
     @BeforeEach
     void setUp() {
+        authRateLimiter.clearAll();
         cleanDb();
         testUser = User.builder()
                 .fullName("  ") // Also verifies null/blank fullName fallback in PDF export
@@ -102,6 +106,8 @@ class Phase3AiCalibrationAndExportTest {
     }
 
     private void cleanDb() {
+        assessmentAttemptRepository.deleteAll();
+        telemetryRepository.deleteAll();
         roadmapRepository.deleteAll();
         careerAnalysisRepository.deleteAll();
         domainRepository.deleteAll();
@@ -309,6 +315,93 @@ class Phase3AiCalibrationAndExportTest {
 
         assertTrue(sent.contains("<resume_text>"));
         assertTrue(sent.contains("[REDACTED_PROMPT_OVERRIDE]"));
+    }
+
+    @Test
+    @DisplayName("Health endpoint probes DB connectivity and CareerAnalysis delete enforces ownership")
+    void healthProbeAndCareerAnalysisDeleteWork() throws Exception {
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.database").value("UP"));
+
+        CareerAnalysis own = careerAnalysisRepository.save(CareerAnalysis.builder()
+                .user(testUser)
+                .analysisInput("Backend Engineer")
+                .careerFitScore("80/100")
+                .analysisResult("Solid foundation.")
+                .build());
+
+        User intruder = userRepository.save(User.builder()
+                .fullName("Intruder")
+                .email("intruder-p3@futureforge.ai")
+                .passwordHash(passwordEncoder.encode("StrongPass123!"))
+                .provider(AuthProvider.LOCAL)
+                .emailVerified(true)
+                .role(Role.USER)
+                .isActive(true)
+                .tokenVersion(0)
+                .build());
+        String intruderJwt = jwtService.generateAccessToken(intruder);
+
+        mockMvc.perform(delete("/api/career/analyses/" + own.getId())
+                        .header("Authorization", "Bearer " + intruderJwt))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(delete("/api/career/analyses/" + own.getId())
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        assertFalse(careerAnalysisRepository.existsById(own.getId()));
+    }
+
+    @Test
+    @DisplayName("Assessment submit persists attempt history and generate enforces hourly rate limit")
+    void assessmentHistoryPersistedAndGenerateRateLimited() throws Exception {
+        when(groqAiService.chatAsJson(anyString(), anyString()))
+                .thenReturn(buildValid10McqAssessmentJson());
+
+        // Consume hourly quota (10 allowed, 11th returns 429)
+        String token = null;
+        for (int i = 0; i < 10; i++) {
+            String resp = mockMvc.perform(get("/api/assessment/generate")
+                            .param("domain", "Backend Systems")
+                            .header("Authorization", "Bearer " + jwt))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            if (i == 0) {
+                token = objectMapper.readTree(resp).path("data").path("assessmentToken").asText();
+            }
+        }
+
+        mockMvc.perform(get("/api/assessment/generate")
+                        .param("domain", "Backend Systems")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isTooManyRequests());
+
+        String submitBody = objectMapper.writeValueAsString(java.util.Map.of(
+                "domain", "Backend Systems",
+                "assessmentToken", token,
+                "answers", List.of(0, 1, 2, 3, 0, 1, 2, 3, 0, 1),
+                "codingAnswers", List.of("public ListNode reverse(ListNode h) { return h; }", "")
+        ));
+
+        mockMvc.perform(post("/api/assessment/submit")
+                        .header("Authorization", "Bearer " + jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submitBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(10))
+                .andExpect(jsonPath("$.data.attemptId").isNumber())
+                .andExpect(jsonPath("$.data.domain").value("Backend Systems"));
+
+        mockMvc.perform(get("/api/assessment/history")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].score").value(10))
+                .andExpect(jsonPath("$.data[0].domain").value("Backend Systems"));
     }
 
     private String buildValid10McqAssessmentJson() {

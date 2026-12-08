@@ -60,13 +60,14 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             user = userOptional.get();
             boolean updated = false;
             
-            // Account Linking Logic: only link already email-verified LOCAL accounts
-            if (user.getProvider() == AuthProvider.LOCAL) {
+            // Account Linking Logic: only link already email-verified LOCAL accounts,
+            // preserving AuthProvider.LOCAL so password login and password reset keep working.
+            if (user.getProvider() == AuthProvider.LOCAL
+                    && !oAuth2UserInfo.getId().equals(user.getProviderId())) {
                 if (!Boolean.TRUE.equals(user.getEmailVerified())) {
                     throw new OAuth2AuthenticationException("Local account email is not verified and cannot be auto-linked.");
                 }
                 log.info("Linking verified LOCAL account {} to Google OAuth2", user.getEmail());
-                user.setProvider(AuthProvider.GOOGLE);
                 user.setProviderId(oAuth2UserInfo.getId());
                 updated = true;
             }

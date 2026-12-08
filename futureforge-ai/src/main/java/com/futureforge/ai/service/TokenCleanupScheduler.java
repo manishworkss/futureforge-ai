@@ -1,5 +1,6 @@
 package com.futureforge.ai.service;
 
+import com.futureforge.ai.repository.AiInteractionTelemetryRepository;
 import com.futureforge.ai.repository.OTPVerificationRepository;
 import com.futureforge.ai.repository.RevokedTokenRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,12 +17,14 @@ public class TokenCleanupScheduler {
 
     private final RevokedTokenRepository revokedTokenRepository;
     private final OTPVerificationRepository otpVerificationRepository;
+    private final AiInteractionTelemetryRepository aiInteractionTelemetryRepository;
 
     @Scheduled(fixedRate = 3_600_000)
     public void purgeExpiredSecurityRecords() {
         LocalDateTime now = LocalDateTime.now();
         revokedTokenRepository.deleteByExpiresAtBefore(now);
         otpVerificationRepository.deleteByExpiresAtBefore(now);
-        log.debug("Purged expired revoked tokens and OTP verification records");
+        aiInteractionTelemetryRepository.deleteByCreatedAtBefore(now.minusDays(30));
+        log.debug("Purged expired revoked tokens, OTP verification records, and 30d+ AI telemetry");
     }
 }

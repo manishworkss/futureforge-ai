@@ -77,4 +77,29 @@ class GroqAiServiceResilienceTest {
         assertTrue(ex.getMessage().contains("rate-limited"));
         assertEquals(3, attempts.get(), "Expected 1 initial call + 2 retries");
     }
+
+    @Test
+    @DisplayName("Recovers via single non-strict JSON fallback when Groq strict json_validate_failed returns HTTP 400")
+    void fallsBackWhenStrictJsonValidationReturns400() {
+        AtomicInteger attempts = new AtomicInteger(0);
+        ExchangeFunction exchange = req -> {
+            int attempt = attempts.incrementAndGet();
+            if (attempt == 1) {
+                return Mono.just(ClientResponse.create(HttpStatus.BAD_REQUEST)
+                        .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                        .body("{\"error\":{\"code\":\"json_validate_failed\",\"message\":\"Failed to generate JSON.\"}}")
+                        .build());
+            }
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                    .body("{\"choices\":[{\"message\":{\"content\":\"{\\\"recovered\\\":true}\"}}]}")
+                    .build());
+        };
+
+        GroqAiService service = buildServiceWithMockExchange(exchange);
+        String result = service.chatAsJson("sys", "user");
+
+        assertEquals("{\"recovered\":true}", result);
+        assertEquals(2, attempts.get(), "Expected 1 strict attempt + 1 non-strict JSON fallback");
+    }
 }

@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -7,15 +7,36 @@ import { Switch } from '@/components/ui/switch'
 import { Eye, EyeOff, Sparkles, ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import api, { getApiErrorMessage } from '@/lib/api'
+import api, { getApiErrorMessage, setAuthTokens } from '@/lib/api'
 
 export const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const shownNoticeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const expired = searchParams.get('expired') === 'true';
+    const stateError = (location.state as { error?: string } | null)?.error;
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const hashError = hashParams.get('error');
+
+    const resolvedNotice = stateError
+      || hashError
+      || (expired ? 'Your session has expired. Please sign in again.' : null);
+
+    if (resolvedNotice && shownNoticeRef.current !== resolvedNotice) {
+      shownNoticeRef.current = resolvedNotice;
+      setNoticeBanner(resolvedNotice);
+      toast.error(resolvedNotice);
+    }
+  }, [searchParams, location.state, location.hash]);
 
   const handleGoogleLogin = () => {
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
@@ -28,9 +49,9 @@ export const Login = () => {
     
     try {
       const response = await api.post('/api/auth/login', { email, password, rememberMe });
-      const { token } = response.data.data;
+      const { token, refreshToken } = response.data.data;
       if (token) {
-        localStorage.setItem('accessToken', token);
+        setAuthTokens(token, refreshToken);
         navigate('/dashboard', { replace: true });
       }
     } catch (error) {
@@ -76,6 +97,15 @@ export const Login = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome back</h1>
             <p className="text-slate-500 mb-4 sm:mb-5 text-xs sm:text-sm">Enter your credentials to access your personalized AI workspace.</p>
           </motion.div>
+
+          {noticeBanner && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-rose-700"
+            >
+              {noticeBanner}
+            </div>
+          )}
 
           <motion.form 
             className="space-y-3" 

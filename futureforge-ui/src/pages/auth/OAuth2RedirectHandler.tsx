@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { setAuthTokens } from '@/lib/api'
 
 export const OAuth2RedirectHandler = () => {
   const navigate = useNavigate()
@@ -10,18 +11,19 @@ export const OAuth2RedirectHandler = () => {
     const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''))
     const searchParams = new URLSearchParams(location.search)
     const token = hashParams.get('token') || searchParams.get('token')
+    const refreshToken = hashParams.get('refreshToken') || searchParams.get('refreshToken')
     const error = hashParams.get('error') || searchParams.get('error')
 
+    // Scrub sensitive tokens from browser history immediately
+    if (window.location.hash || window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+
     if (token) {
-      // Save token (e.g., localStorage or Context)
-      localStorage.setItem('accessToken', token)
-      
-      // Redirect to dashboard
+      setAuthTokens(token, refreshToken)
       navigate('/dashboard', { replace: true })
     } else {
-      // Handle error or missing token
-      console.error('OAuth2 login failed:', error)
-      navigate('/auth/login', { replace: true, state: { error: error || 'Login failed' } })
+      navigate('/auth/login', { replace: true, state: { error: error || 'Google sign-in failed. Please try again.' } })
     }
   }, [location, navigate])
 

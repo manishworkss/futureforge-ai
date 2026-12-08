@@ -1,6 +1,8 @@
 package com.futureforge.ai.controller;
 
 import com.futureforge.ai.dto.request.LoginRequest;
+import com.futureforge.ai.dto.request.LogoutRequest;
+import com.futureforge.ai.dto.request.RefreshTokenRequest;
 import com.futureforge.ai.dto.request.ResetPasswordRequest;
 import com.futureforge.ai.dto.request.SendOtpRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
@@ -76,13 +78,23 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Password updated successfully. Please sign in.", null));
     }
 
+    @PostMapping("/refresh")
+    @Operation(summary = "Exchange a valid refresh token for a rotated access and refresh token pair")
+    public ResponseEntity<ApiResponse<AuthResponse>> refresh(
+            @Valid @RequestBody RefreshTokenRequest request,
+            HttpServletRequest servletRequest) {
+        AuthResponse response = authService.refresh(request, resolveClientIp(servletRequest));
+        return ResponseEntity.ok(ApiResponse.success("Token refreshed successfully", response));
+    }
+
     @PostMapping("/logout")
-    @Operation(summary = "Revoke the active authentication token")
+    @Operation(summary = "Revoke the active authentication and optional refresh tokens")
     public ResponseEntity<ApiResponse<Void>> logout(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody(required = false) LogoutRequest logoutRequest,
             @AuthenticationPrincipal User user,
             HttpServletRequest servletRequest) {
-        authService.logout(authHeader, user, resolveClientIp(servletRequest));
+        authService.logout(authHeader, logoutRequest, user, resolveClientIp(servletRequest));
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
     }
 

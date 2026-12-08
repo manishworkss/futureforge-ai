@@ -5,7 +5,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { motion } from 'framer-motion'
 import { MailCheck, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
-import api, { getApiErrorMessage } from '@/lib/api'
+import api, { getApiErrorMessage, setAuthTokens } from '@/lib/api'
 
 interface OtpRouteState {
   email?: string;
@@ -50,9 +50,9 @@ export const OtpVerification = () => {
         confirmPassword: state?.password || '',
       });
 
-      const { token } = response.data.data;
+      const { token, refreshToken } = response.data.data;
       if (token) {
-        localStorage.setItem('accessToken', token);
+        setAuthTokens(token, refreshToken);
       }
 
       toast.success('Account verified successfully!');
