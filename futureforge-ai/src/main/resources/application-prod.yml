@@ -67,8 +67,8 @@ groq:
     max-tokens: 4096
     temperature: 0.7
     timeout-seconds: 45
-    max-retries: 2
-    retry-backoff-ms: 750
+    max-retries: 3
+    retry-backoff-ms: 1500
 
 springdoc:
   api-docs:

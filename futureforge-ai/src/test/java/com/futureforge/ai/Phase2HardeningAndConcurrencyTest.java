@@ -436,5 +436,10 @@ class Phase2HardeningAndConcurrencyTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message", containsString("Invalid or malformed JSON")))
                 .andExpect(jsonPath("$.message", not(containsString("JsonParseException"))));
+
+        mockMvc.perform(get("/api/chat/sessions/not-a-number/messages")
+                        .header("Authorization", "Bearer " + jwtA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }
