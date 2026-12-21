@@ -1,8 +1,14 @@
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1024
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   datasource:
     url: ${SPRING_DATASOURCE_URL:${DATABASE_URL}}
     username: ${SPRING_DATASOURCE_USERNAME}
@@ -82,6 +88,10 @@ logging:
     org.springframework.security: WARN
 
 app:
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MIN:20}
+    api-per-minute: ${RATE_LIMIT_API_PER_MIN:120}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:https://*.vercel.app,http://localhost:3000,http://localhost:5173}
   oauth2:
