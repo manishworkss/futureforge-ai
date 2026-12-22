@@ -82,8 +82,11 @@ export const Chat = () => {
   }, []);
 
   useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
     }
   }, [messages, isLoading]);
 
@@ -147,11 +150,11 @@ export const Chat = () => {
     <div className="relative h-full flex flex-row w-full bg-white/60 backdrop-blur-xl z-10 overflow-hidden">
       
       {/* Sidebar - Chat History */}
-      <div className="w-72 border-r border-slate-200 bg-slate-50/50 hidden md:flex flex-col">
+      <div className="w-72 border-r border-slate-200 bg-slate-50/50 hidden md:flex flex-col min-h-0">
         <div className="p-4 border-b border-slate-200 bg-white/80">
           <Button 
             onClick={handleNewChat} 
-            className="w-full bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl shadow-[0_0_15px_-5px_rgba(6,182,212,0.4)] flex items-center justify-center gap-2 h-11"
+            className="w-full"
           >
             <Plus className="w-4 h-4" /> New Chat
           </Button>
@@ -193,7 +196,7 @@ export const Chat = () => {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white/40">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-white/40">
         
         {/* Premium Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 bg-white/80 shrink-0">
@@ -201,12 +204,12 @@ export const Chat = () => {
             <div className="relative">
               <div className="absolute inset-0 bg-cyan-400 blur-md opacity-30 rounded-full animate-pulse"></div>
               <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center border border-slate-200 shadow-md overflow-hidden">
-                <img src="/logo.png" alt="Oracle Logo" className="w-full h-full object-cover" />
+                <img src="/logo.png" alt="FutureForge AI Mentor Logo" className="w-full h-full object-cover" />
               </div>
               <div className="absolute -bottom-1 -right-1 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-400 border-2 border-white rounded-full shadow-[0_0_10px_rgba(52,211,153,0.5)]"></div>
             </div>
             <div>
-              <h2 className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">Oracle AI Mentor</h2>
+              <h2 className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">FutureForge AI Mentor</h2>
               <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-600 flex items-center gap-1.5 mt-0.5">
                 <Activity className="w-3 h-3" /> Staff Engineer Brain Active
               </p>
@@ -245,7 +248,7 @@ export const Chat = () => {
                       handleNewChat();
                       setMobileHistoryOpen(false);
                     }}
-                    className="w-full bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl mb-3 h-10 font-semibold flex items-center justify-center gap-2"
+                    className="w-full mb-3"
                   >
                     <Plus className="w-4 h-4" /> New Chat
                   </Button>
@@ -300,7 +303,7 @@ export const Chat = () => {
               <div className="space-y-2">
                 <h3 className="text-2xl font-bold text-slate-900 tracking-tight">System Initialized</h3>
                 <p className="max-w-md text-sm text-slate-600 leading-relaxed mx-auto">
-                  I am Oracle, your elite IT Career Strategist. Ask me to review your skills, suggest roadmap adjustments, or prep you for technical interviews.
+                  I am FutureForge AI Mentor, your technical career strategist. Ask me to review your skills, suggest roadmap adjustments, or prep you for technical interviews.
                 </p>
               </div>
             </motion.div>
@@ -323,7 +326,7 @@ export const Chat = () => {
                           </div>
                         ) : (
                           <div className="w-8 h-8 rounded-xl bg-white border border-slate-100 flex items-center justify-center shadow-xs overflow-hidden">
-                            <img src="/logo.png" alt="Oracle Logo" className="w-full h-full object-cover" />
+                            <img src="/logo.png" alt="FutureForge AI Mentor Logo" className="w-full h-full object-cover" />
                           </div>
                         )}
                       </div>
@@ -356,7 +359,7 @@ export const Chat = () => {
               {isLoading && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4 items-end">
                   <div className="w-8 h-8 rounded-xl bg-white border border-slate-100 flex items-center justify-center shadow-xs mb-1 flex-shrink-0 overflow-hidden">
-                    <img src="/logo.png" alt="Oracle Logo" className="w-full h-full object-cover" />
+                    <img src="/logo.png" alt="FutureForge AI Mentor Logo" className="w-full h-full object-cover" />
                   </div>
                   <div className="bg-white/80 backdrop-blur-md border border-slate-200 px-6 py-5 rounded-[1.5rem] rounded-bl-sm flex items-center gap-2 shadow-sm">
                     <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
@@ -376,7 +379,7 @@ export const Chat = () => {
             <Input 
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Transmit message to Oracle..."
+              placeholder="Ask FutureForge AI Mentor..."
               className="pr-14 py-7 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus-visible:ring-cyan-500 focus-visible:border-cyan-500/50 text-base shadow-inner transition-all"
               disabled={isLoading}
             />
@@ -384,7 +387,7 @@ export const Chat = () => {
               type="submit" 
               size="icon" 
               disabled={!input.trim() || isLoading}
-              className="absolute right-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white w-10 h-10 shadow-[0_0_15px_-5px_rgba(6,182,212,0.5)] transition-all disabled:opacity-50 disabled:shadow-none"
+              className="absolute right-2 size-10"
             >
               <Send className="w-4 h-4 ml-0.5" />
             </Button>

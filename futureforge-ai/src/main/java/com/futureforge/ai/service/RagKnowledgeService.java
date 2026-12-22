@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 public class RagKnowledgeService {
 
     public static final String OFF_TOPIC_REFUSAL =
-            "I'm **Oracle**, your technical mentor and career architect at **FutureForge AI**. "
+            "I'm **FutureForge AI Mentor**, your technical mentor and career architect at **FutureForge AI**. "
                     + "I only assist with software engineering, technical skills, coding challenges, system design, "
                     + "interview preparation, career roadmaps, and FutureForge AI workflows.\n\n"
                     + "Ask me how to bridge a skill gap, debug code, plan a learning roadmap, or prepare for engineering interviews!";
@@ -257,10 +257,10 @@ public class RagKnowledgeService {
                         "FutureForge AI is an enterprise skill-enhancement and career intelligence platform. "
                                 + "It helps engineers calibrate their technical profile and resume, discover AI-matched tech domains, "
                                 + "run structured career gap analyses, pass 10-MCQ plus 2-coding diagnostic skill assessments with a virtual compiler, "
-                                + "follow week-by-week learning roadmaps with milestone tracking, export PDF career reports, and practice with Oracle AI Mentor."),
-                chunk("platform-oracle", "FutureForge AI Knowledge Base", "Oracle AI Mentor Scope & Capabilities",
-                        "Oracle is FutureForge AI's staff-level technical mentor and career architect. "
-                                + "Oracle coaches users strictly on software engineering, DSA, system design, debugging code, resume strategy, "
+                                + "follow week-by-week learning roadmaps with milestone tracking, export PDF career reports, and practice with FutureForge AI Mentor."),
+                chunk("platform-oracle", "FutureForge AI Knowledge Base", "FutureForge AI Mentor Scope & Capabilities",
+                        "FutureForge AI Mentor is FutureForge AI's staff-level technical mentor and career architect. "
+                                + "FutureForge AI Mentor coaches users strictly on software engineering, DSA, system design, debugging code, resume strategy, "
                                 + "interview prep, career transitions, and FutureForge roadmap milestones."),
                 chunk("platform-workflows", "FutureForge AI Knowledge Base", "Core FutureForge Platform Workflows",
                         "1. Profile & Resume Parsing (/profile): Upload PDF resume or update skills, education, semester, and career goal. "

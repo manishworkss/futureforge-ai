@@ -32,7 +32,8 @@ export const Assessment = () => {
   const navigate = useNavigate();
   const domain = searchParams.get('domain') || '';
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(domain));
+  const [selectedDomain, setSelectedDomain] = useState('');
   const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
   const [assessment, setAssessment] = useState<AssessmentData | null>(null);
 
@@ -44,9 +45,10 @@ export const Assessment = () => {
 
   useEffect(() => {
     if (!domain) {
-      navigate('/roadmap');
+      setIsLoading(false);
       return;
     }
+    setIsLoading(true);
     let cancelled = false;
     api.get(`/api/assessment/generate?domain=${encodeURIComponent(domain)}`)
       .then((response) => {
@@ -170,7 +172,7 @@ export const Assessment = () => {
         </div>
         <div className="text-center">
           <h2 className="text-2xl font-bold text-slate-800">Generating Assessment...</h2>
-          <p className="text-slate-500 mt-2 max-w-md">Oracle is analyzing the {domain} domain to create a targeted 10-question test and 2 technical coding challenges.</p>
+          <p className="text-slate-500 mt-2 max-w-md">FutureForge AI is analyzing the {domain} domain to create a targeted 10-question test and 2 technical coding challenges.</p>
         </div>
       </div>
     );
@@ -182,8 +184,43 @@ export const Assessment = () => {
         <Loader2 className="w-16 h-16 text-cyan-600 animate-spin" />
         <div className="text-center">
           <h2 className="text-2xl font-bold text-slate-800">Evaluating & Generating Roadmap</h2>
-          <p className="text-slate-500 mt-2 max-w-md">Oracle is scoring your test and building a personalized curriculum based on your exact weaknesses.</p>
+          <p className="text-slate-500 mt-2 max-w-md">FutureForge AI is scoring your test and building a personalized curriculum based on your exact weaknesses.</p>
         </div>
+      </div>
+    );
+  }
+
+  if (!domain) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-2xl mx-auto flex flex-col items-center justify-center min-h-[65vh] text-center space-y-6">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700">
+          <BrainCircuit className="h-8 w-8" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">Start Your Diagnostic Test</h1>
+          <p className="text-sm text-slate-600 max-w-md mx-auto">
+            Enter your target domain below to generate 10 dynamic MCQs and 2 technical coding challenges.
+          </p>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (selectedDomain.trim()) {
+              navigate(`/roadmap/assessment?domain=${encodeURIComponent(selectedDomain.trim())}`);
+            }
+          }}
+          className="flex flex-col sm:flex-row w-full max-w-md gap-3"
+        >
+          <input
+            type="text"
+            value={selectedDomain}
+            onChange={(e) => setSelectedDomain(e.target.value)}
+            placeholder="e.g. Java Backend Developer"
+            className="flex-1 h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none"
+            required
+          />
+          <Button type="submit" className="shrink-0">Start Assessment</Button>
+        </form>
       </div>
     );
   }
@@ -191,7 +228,7 @@ export const Assessment = () => {
   if (!assessment) return null;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12 relative z-10">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-8 pb-12 relative z-10">
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm backdrop-blur-sm">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
           <BrainCircuit className="h-8 w-8 text-cyan-600" />
@@ -294,7 +331,7 @@ export const Assessment = () => {
                     {compilerOutputs[index].output}
                   </pre>
                   <div className="mt-3 text-cyan-200 italic">
-                    <span className="font-semibold text-cyan-400 mr-2">Oracle Feedback:</span>
+                    <span className="font-semibold text-cyan-400 mr-2">AI Feedback:</span>
                     {compilerOutputs[index].feedback}
                   </div>
                 </div>
@@ -306,7 +343,7 @@ export const Assessment = () => {
         <div className="flex justify-end pt-6">
           <Button 
             onClick={handleSubmitTest} 
-            className="h-14 px-8 bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 text-white rounded-xl text-lg font-bold shadow-[0_0_20px_-5px_rgba(6,182,212,0.5)] transition-all"
+            className="px-8"
           >
             Submit & Generate Roadmap
           </Button>

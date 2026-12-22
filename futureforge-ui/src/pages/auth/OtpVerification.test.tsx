@@ -53,7 +53,7 @@ describe('OtpVerification page', () => {
       >
         <Routes>
           <Route path="/auth/otp" element={<OtpVerification />} />
-          <Route path="/dashboard" element={<div>Dashboard Workspace</div>} />
+          <Route path="/profile" element={<div>Profile Calibration</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -63,7 +63,7 @@ describe('OtpVerification page', () => {
     fireEvent.click(screen.getByRole('button', { name: /verify account/i }))
 
     await waitFor(() => {
-      expect(screen.getByText('Dashboard Workspace')).toBeInTheDocument()
+      expect(screen.getByText('Profile Calibration')).toBeInTheDocument()
     })
     expect(postSpy).toHaveBeenCalledWith('/api/auth/verify-otp', {
       email: 'newuser@futureforge.ai',

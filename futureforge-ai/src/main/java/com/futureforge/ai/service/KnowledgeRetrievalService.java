@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class KnowledgeRetrievalService {
 
     public static final String OFF_TOPIC_REFUSAL_MESSAGE =
-            "I'm **Oracle**, FutureForge AI's Career & Technical Skill Mentor. " +
+            "I'm **FutureForge AI Mentor**, FutureForge AI's Career & Technical Skill Mentor. " +
             "I am strictly scoped to software engineering, technical skills, career roadmaps, gap analyses, coding preparation, and FutureForge AI guidance—I cannot answer general-knowledge, political, news, or off-topic questions. " +
             "Ask me about your active roadmap, system design, debugging code, or skills you want to build next!";
 
@@ -80,7 +80,7 @@ public class KnowledgeRetrievalService {
                     "(3) Career Gap Analysis comparing your current stack against production hiring bars, " +
                     "(4) Diagnostic Skill Assessments (10 calibrated MCQs + 2 coding tasks with an AI virtual compiler), " +
                     "(5) Personalized Multi-Week Roadmaps with tracked milestones and official documentation links, " +
-                    "(6) Executive PDF Career Report export, and (7) Oracle, your grounded AI Technical Mentor.",
+                    "(6) Executive PDF Career Report export, and (7) FutureForge AI Mentor, your grounded AI Technical Mentor.",
                     "https://roadmap.sh/"
             ),
             new KnowledgeChunk(

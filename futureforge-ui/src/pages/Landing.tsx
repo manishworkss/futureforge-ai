@@ -21,8 +21,7 @@ import {
   Activity,
   Award,
   ChevronRight,
-  Lock,
-  Cpu
+  Lock
 } from 'lucide-react'
 
 const fadeUp: Variants = {
@@ -46,13 +45,6 @@ export const Landing = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-8 text-center relative z-10">
           <motion.div initial="hidden" animate="visible" variants={fadeUp}>
             
-            {/* Engine Pill Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200/90 bg-cyan-50/80 px-4 py-1.5 text-xs sm:text-sm font-semibold text-cyan-800 shadow-xs mb-8 backdrop-blur-xs">
-              <span className="flex h-2 w-2 rounded-full bg-cyan-500 animate-ping" />
-              <Cpu className="h-4 w-4 text-cyan-600" />
-              <span>Next-Gen Groq Cloud AI Engine • Sub-200ms Career Intelligence</span>
-            </div>
-
             {/* Main Headline */}
             <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 max-w-4xl mx-auto leading-[1.12]">
               Architect your tech career with{' '}
@@ -69,12 +61,12 @@ export const Landing = () => {
             {/* Primary CTAs */}
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-14">
               <Link to="/auth/register" className="w-full sm:w-auto">
-                <Button size="lg" className="h-13 px-8 text-base bg-cyan-600 hover:bg-cyan-500 text-white w-full sm:w-auto shadow-xl shadow-cyan-600/20 font-semibold rounded-xl transition-all duration-200 hover:scale-[1.02]">
+                <Button size="lg" className="w-full sm:w-auto">
                   Start Free Assessment <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
               <a href="#product-tour" className="w-full sm:w-auto">
-                <Button variant="outline" size="lg" className="h-13 px-8 text-base w-full sm:w-auto border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Explore Interactive Tour
                 </Button>
               </a>
@@ -148,7 +140,7 @@ export const Landing = () => {
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Oracle Mentor
+                    AI Mentor
                   </button>
                 </div>
               </div>
@@ -249,7 +241,7 @@ export const Landing = () => {
                         <Bot className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900">Oracle AI Mentor • Real-Time Chat</h4>
+                        <h4 className="text-sm font-bold text-slate-900">FutureForge AI Mentor • Real-Time Chat</h4>
                         <p className="text-[11px] text-cyan-600 font-semibold flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Context Loaded: Distributed Cache Architecture
                         </p>
@@ -262,7 +254,7 @@ export const Landing = () => {
                         "How do I prevent cache stampedes in a multi-region Redis cluster during cold starts?"
                       </div>
                       <div className="p-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200/80 text-slate-800 max-w-[90%] space-y-2">
-                        <span className="text-[10px] text-cyan-700 block font-sans font-bold">Oracle AI</span>
+                        <span className="text-[10px] text-cyan-700 block font-sans font-bold">FutureForge AI Mentor</span>
                         <p className="font-sans leading-relaxed text-xs">
                           Implement <strong>Probabilistic Early Expiration (XFetch algorithm)</strong> coupled with distributed mutex locking (Redlock). Here is the Go implementation logic:
                         </p>
@@ -376,7 +368,7 @@ export const Landing = () => {
               </div>
             </motion.div>
 
-            {/* Bento Card 2: Oracle AI Mentor (1 col) */}
+            {/* Bento Card 2: FutureForge AI Mentor (1 col) */}
             <motion.div 
               initial="hidden"
               whileInView="visible"
@@ -389,7 +381,7 @@ export const Landing = () => {
                   <Bot className="h-6 w-6" />
                 </div>
                 <h3 className="text-2xl font-bold text-slate-900 mb-3">
-                  Oracle AI 24/7 Mentor
+                  FutureForge AI Mentor (24/7)
                 </h3>
                 <p className="text-slate-600 text-sm leading-relaxed">
                   Real-time architectural guidance, code reviews, and mock technical interview simulations available at any hour.
@@ -510,8 +502,8 @@ export const Landing = () => {
               },
               {
                 step: "03",
-                title: "Execute with Oracle AI Mentorship",
-                desc: "Build real production projects, resolve blockers with the Oracle AI mentor, and prepare with targeted interview questions.",
+                title: "Execute with FutureForge AI Mentorship",
+                desc: "Build real production projects, resolve blockers with the FutureForge AI Mentor, and prepare with targeted interview questions.",
                 icon: <Award className="w-6 h-6 text-blue-600" />
               }
             ].map((item, idx) => (
@@ -582,7 +574,7 @@ export const Landing = () => {
                 name: "Marcus Vance",
                 role: "Machine Learning Engineer @ Scale AI",
                 prev: "Data Analyst",
-                quote: "The diagnostic skill assessment was brutally honest. Instead of watching random YouTube tutorials, the Oracle AI mentor guided me through implementing real transformer attention layers from scratch.",
+                quote: "The diagnostic skill assessment was brutally honest. Instead of watching random YouTube tutorials, the FutureForge AI Mentor guided me through implementing real transformer attention layers from scratch.",
                 rating: 5,
                 metric: "Transitioned in 90 Days"
               },
@@ -655,7 +647,7 @@ export const Landing = () => {
                 Is FutureForge AI free to use?
               </AccordionTrigger>
               <AccordionContent className="text-slate-600 text-sm leading-relaxed pb-4">
-                Yes! The diagnostic assessment, domain recommendations, active roadmap generation, and basic Oracle AI mentoring are 100% free for individual engineers and students.
+                Yes! The diagnostic assessment, domain recommendations, active roadmap generation, and basic FutureForge AI Mentor chat are 100% free for individual engineers and students.
               </AccordionContent>
             </AccordionItem>
 
@@ -721,7 +713,7 @@ export const Landing = () => {
             </p>
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
               <Link to="/auth/register" className="w-full sm:w-auto">
-                <Button size="lg" className="h-14 px-10 text-lg bg-cyan-600 hover:bg-cyan-500 text-white shadow-xl shadow-cyan-600/20 font-semibold rounded-xl w-full sm:w-auto transition-transform duration-200 hover:scale-[1.02]">
+                <Button size="lg" className="w-full sm:w-auto">
                   Create Free Account <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>

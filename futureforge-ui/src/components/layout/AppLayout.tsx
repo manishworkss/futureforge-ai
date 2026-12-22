@@ -1,12 +1,18 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Bell, Search, Menu, LayoutDashboard, Compass, Target, MessageSquare, User } from 'lucide-react'
+import { Bell, Search, Menu, Compass, Target, MessageSquare, User, Sparkles, Lock, Loader2 } from 'lucide-react'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import api from '@/lib/api'
+import {
+  getProfileCalibration,
+  PROFILE_UPDATED_EVENT,
+  type ProfileCalibrationStatus,
+} from '@/lib/profileCalibration'
+import { ProfileLockGate } from '@/components/shared/ProfileLockGate'
 
 function computeInitials(fullName?: string): string {
   if (!fullName || !fullName.trim()) return 'FF';
@@ -20,8 +26,30 @@ export const AppLayout = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userInitials, setUserInitials] = useState('FF');
   const [userName, setUserName] = useState('');
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [calibration, setCalibration] = useState<ProfileCalibrationStatus>(() => getProfileCalibration(null));
   const location = useLocation();
   const navigate = useNavigate();
+  const mainRef = useRef<HTMLElement>(null);
+  const layoutRef = useRef<HTMLDivElement>(null);
+
+  const loadCalibration = useCallback(async () => {
+    try {
+      const res = await api.get('/api/profile');
+      const data = res.data?.data ?? res.data;
+      setCalibration(getProfileCalibration(data));
+    } catch {
+      setCalibration(getProfileCalibration(null));
+    } finally {
+      setIsProfileLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (layoutRef.current) layoutRef.current.scrollTop = 0;
+    mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
@@ -42,10 +70,31 @@ export const AppLayout = () => {
         // 401 handled cleanly by Axios interceptor
       });
 
+    loadCalibration();
+
+    const onProfileUpdated = () => {
+      loadCalibration();
+    };
+    window.addEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+
     return () => {
       cancelled = true;
+      window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
     };
-  }, [navigate]);
+  }, [navigate, loadCalibration]);
+
+  const isAlwaysUnlocked =
+    location.pathname.startsWith('/profile') || location.pathname.startsWith('/chat');
+
+  const routeLabel = location.pathname.startsWith('/domains')
+    ? '02 · Domain Matching'
+    : location.pathname.startsWith('/analysis')
+      ? '03 · Career Analysis'
+      : location.pathname.startsWith('/roadmap/assessment')
+        ? '04 · Diagnostic Test'
+        : location.pathname.startsWith('/roadmap')
+          ? '05 · Roadmap'
+          : 'Dashboard';
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,14 +104,14 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="fixed inset-0 flex w-full overflow-hidden bg-white font-sans text-slate-900">
+    <div ref={layoutRef} className="fixed inset-0 flex w-full overflow-clip bg-white font-sans text-slate-900">
       <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] rounded-full bg-cyan-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none z-0"></div>
       <div className="absolute bottom-[-10%] left-[-5%] w-[40%] h-[40%] rounded-full bg-teal-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none z-0" style={{ animationDelay: '2s' }}></div>
 
-      <Sidebar className="hidden md:flex" />
+      <Sidebar className="hidden md:flex" isProfileCalibrated={isProfileLoading || calibration.isCalibrated} />
 
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 bg-transparent h-full">
-        <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl px-3 sm:px-6 lg:px-8 shadow-sm">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-0 bg-transparent h-full">
+        <header className="relative z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl px-3 sm:px-6 lg:px-8 shadow-sm">
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="md:hidden flex items-center">
               <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
@@ -71,7 +120,11 @@ export const AppLayout = () => {
                   <span>Menu</span>
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0 w-64 border-r-0">
-                  <Sidebar className="w-full h-full border-r-0" onNavigate={() => setIsMobileMenuOpen(false)} />
+                  <Sidebar
+                    className="w-full h-full border-r-0"
+                    isProfileCalibrated={isProfileLoading || calibration.isCalibrated}
+                    onNavigate={() => setIsMobileMenuOpen(false)}
+                  />
                 </SheetContent>
               </Sheet>
             </div>
@@ -111,31 +164,44 @@ export const AppLayout = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10 [-webkit-overflow-scrolling:touch] pb-20 md:pb-0">
-          <Outlet />
+        <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10 [-webkit-overflow-scrolling:touch] pb-20 md:pb-0">
+          {!isAlwaysUnlocked && isProfileLoading ? (
+            <div className="flex items-center justify-center min-h-[60vh]">
+              <Loader2 className="h-6 w-6 animate-spin text-cyan-600" />
+            </div>
+          ) : !isAlwaysUnlocked && !calibration.isCalibrated ? (
+            <ProfileLockGate pageLabel={routeLabel} calibration={calibration} />
+          ) : (
+            <Outlet />
+          )}
         </main>
 
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-white/95 backdrop-blur-xl border-t border-slate-200 py-2 px-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
           {[
-            { name: 'Home', href: '/dashboard', icon: LayoutDashboard },
-            { name: 'Analysis', href: '/analysis', icon: Compass },
-            { name: 'Roadmap', href: '/roadmap', icon: Target },
-            { name: 'Mentor Chat', href: '/chat', icon: MessageSquare },
-            { name: 'Profile', href: '/profile', icon: User },
+            { name: 'Profile', href: '/profile', icon: User, alwaysUnlocked: true },
+            { name: 'Domains', href: '/domains', icon: Sparkles, alwaysUnlocked: false },
+            { name: 'Analysis', href: '/analysis', icon: Compass, alwaysUnlocked: false },
+            { name: 'Roadmap', href: '/roadmap', icon: Target, alwaysUnlocked: false },
+            { name: 'Mentor', href: '/chat', icon: MessageSquare, alwaysUnlocked: true },
           ].map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname.startsWith(item.href);
+            const isActive =
+              item.href === '/roadmap'
+                ? location.pathname === '/roadmap'
+                : location.pathname.startsWith(item.href);
+            const isLocked = !item.alwaysUnlocked && !isProfileLoading && !calibration.isCalibrated;
             return (
               <Link
                 key={item.name}
                 to={item.href}
                 className={cn(
-                  'flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all',
-                  isActive ? 'text-cyan-600 font-bold scale-105' : 'text-slate-500 hover:text-slate-900'
+                  'relative flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all',
+                  isActive ? 'text-cyan-600 font-bold scale-105' : isLocked ? 'text-slate-400' : 'text-slate-500 hover:text-slate-900'
                 )}
               >
-                <div className={cn('p-1.5 rounded-xl', isActive && 'bg-cyan-50')}>
+                <div className={cn('relative p-1.5 rounded-xl', isActive && 'bg-cyan-50')}>
                   <Icon className={cn('w-5 h-5', isActive && 'text-cyan-600')} />
+                  {isLocked && <Lock className="w-2.5 h-2.5 absolute -top-0.5 -right-0.5 text-slate-500" />}
                 </div>
                 <span className="text-[11px] font-medium mt-0.5 tracking-tight whitespace-nowrap">{item.name}</span>
               </Link>

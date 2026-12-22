@@ -6,6 +6,7 @@ import { ForgotPassword } from './pages/auth/ForgotPassword'
 import { OAuth2RedirectHandler } from './pages/auth/OAuth2RedirectHandler'
 
 import { Landing } from './pages/Landing'
+import { PortalLanding } from './pages/PortalLanding'
 import { AppLayout } from './components/layout/AppLayout'
 import { Dashboard } from './pages/Dashboard'
 import { Profile } from './pages/profile/Profile'
@@ -14,6 +15,7 @@ import { CareerAnalysis } from './pages/analysis/CareerAnalysis'
 import { Roadmap } from './pages/roadmap/Roadmap'
 import { Assessment } from './pages/roadmap/Assessment'
 import { Chat } from './pages/chat/Chat'
+import { RecruiterPortal } from './pages/recruiter/RecruiterPortal'
 import { Toaster } from './components/ui/sonner'
 
 function App() {
@@ -22,6 +24,8 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Landing />} />
+        <Route path="/student-workspace" element={<PortalLanding portal="student" />} />
+        <Route path="/recruiter-portal" element={<PortalLanding portal="recruiter" />} />
         
         {/* Auth Routes */}
         <Route path="/auth/login" element={<Login />} />
@@ -29,6 +33,7 @@ function App() {
         <Route path="/auth/otp" element={<OtpVerification />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/oauth2/redirect" element={<OAuth2RedirectHandler />} />
+        <Route path="/recruiter" element={<RecruiterPortal />} />
         
         {/* Protected Routes */}
         <Route element={<AppLayout />}>

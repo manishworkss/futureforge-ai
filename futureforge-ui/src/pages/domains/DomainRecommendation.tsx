@@ -98,7 +98,7 @@ export const DomainRecommendation = () => {
 
   if (!hasProfileContext) {
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
         <div className="bg-amber-50 p-4 rounded-full">
           <AlertCircle className="h-12 w-12 text-amber-500" />
         </div>
@@ -107,7 +107,7 @@ export const DomainRecommendation = () => {
           <p className="text-slate-500">We need more information about your background and skills to generate accurate recommendations.</p>
         </div>
         <Link to="/profile">
-          <Button className="bg-cyan-600 hover:bg-cyan-700 text-white">
+          <Button>
             Complete Profile <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </Link>
@@ -119,7 +119,7 @@ export const DomainRecommendation = () => {
 
   if (domainsList.length === 0) {
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
         <div className="bg-cyan-50 p-6 rounded-full">
           <Compass className="h-16 w-16 text-cyan-600" />
         </div>
@@ -127,7 +127,7 @@ export const DomainRecommendation = () => {
           <h2 className="text-2xl font-bold text-slate-900">Discover Your Path</h2>
           <p className="text-slate-500">Let our AI analyze your skills and current market trends to recommend the best tech domains for you.</p>
         </div>
-        <Button onClick={handleGenerate} disabled={isGenerating} size="lg" className="bg-cyan-600 hover:bg-cyan-700 text-white shadow-xl shadow-cyan-600/20">
+        <Button onClick={handleGenerate} disabled={isGenerating} size="lg">
           {isGenerating ? "Analyzing your profile..." : <><Sparkles className="mr-2 h-4 w-4" /> Generate Recommendations</>}
         </Button>
       </motion.div>
@@ -135,7 +135,7 @@ export const DomainRecommendation = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-2">

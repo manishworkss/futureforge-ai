@@ -85,7 +85,7 @@ export const Footer = () => {
             <li><strong>Domain Recommendation:</strong> Machine learning scoring matches candidate profiles against market demand curves.</li>
             <li><strong>Skill Gap Analysis:</strong> 4-pillar evaluation across strengths, weaknesses, missing skills, and actionable priorities.</li>
             <li><strong>Tamper-Proof Assessment:</strong> HMAC-SHA256 signed diagnostic testing with automated Big-O complexity analysis.</li>
-            <li><strong>Oracle AI Mentor:</strong> Staff engineer mentor persona with persistent contextual session history.</li>
+            <li><strong>FutureForge AI Mentor:</strong> Staff engineer mentor persona with persistent contextual session history.</li>
           </ol>
         </div>
       )
@@ -126,7 +126,7 @@ export const Footer = () => {
             <p className="text-xs text-cyan-800 mt-1">
               Participate in live system design reviews, resume teardowns, and mock technical interviews with verified Staff Engineers from leading product companies.
             </p>
-            <Button className="mt-4 bg-cyan-600 hover:bg-cyan-500 text-white text-xs h-9">
+            <Button size="sm" className="mt-4">
               Request Community Access
             </Button>
           </div>

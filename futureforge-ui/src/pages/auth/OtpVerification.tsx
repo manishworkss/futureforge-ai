@@ -6,11 +6,13 @@ import { motion } from 'framer-motion'
 import { MailCheck, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import api, { getApiErrorMessage, setAuthTokens } from '@/lib/api'
+import { setRecruiterAuthTokens } from '@/lib/recruiterApi'
 
 interface OtpRouteState {
   email?: string;
   fullName?: string;
   password?: string;
+  portal?: 'STUDENT' | 'RECRUITER';
 }
 
 export const OtpVerification = () => {
@@ -42,21 +44,33 @@ export const OtpVerification = () => {
 
     setIsLoading(true);
     try {
-      const response = await api.post('/api/auth/verify-otp', {
+      const isRecruiter = state?.portal === 'RECRUITER';
+      const payload: Record<string, string> = {
         email,
         otp,
         fullName: state?.fullName || '',
         password: state?.password || '',
         confirmPassword: state?.password || '',
-      });
+      };
+      if (isRecruiter) {
+        payload.portal = 'RECRUITER';
+      }
+
+      const response = await api.post('/api/auth/verify-otp', payload);
 
       const { token, refreshToken } = response.data.data;
       if (token) {
+        if (isRecruiter) {
+          setRecruiterAuthTokens(token, refreshToken);
+          toast.success('Recruiter account verified! Welcome to your isolated portal.');
+          navigate('/recruiter', { replace: true });
+          return;
+        }
         setAuthTokens(token, refreshToken);
       }
 
-      toast.success('Account verified successfully!');
-      navigate('/dashboard', { replace: true });
+      toast.success('Account verified! Please calibrate your profile to unlock all modules.');
+      navigate('/profile', { replace: true });
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Invalid or expired verification code. Please try again.'));
     } finally {
@@ -137,7 +151,7 @@ export const OtpVerification = () => {
             <Button
               type="submit"
               disabled={isLoading || otp.length !== 6}
-              className="w-full h-14 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-base font-semibold shadow-[0_0_20px_-5px_rgba(6,182,212,0.5)] hover:shadow-[0_0_25px_-5px_rgba(6,182,212,0.7)] transition-all group disabled:opacity-50 disabled:shadow-none"
+              className="w-full h-11 group"
             >
               {isLoading ? 'Verifying...' : 'Verify Account'}
               {!isLoading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}

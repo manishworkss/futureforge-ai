@@ -32,4 +32,7 @@ public class VerifyOtpRequest {
     @NotBlank(message = "OTP is required")
     @Size(min = 6, max = 6, message = "OTP must be exactly 6 characters")
     private String otp;
+
+    // Optional portal target ("STUDENT" or "RECRUITER"); defaults to STUDENT.
+    private String portal;
 }

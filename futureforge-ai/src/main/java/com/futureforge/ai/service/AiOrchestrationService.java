@@ -89,7 +89,7 @@ public class AiOrchestrationService {
         String taxonomySummary = curriculumCatalog.getTaxonomySummary();
 
         String systemPrompt = """
-                You are 'Oracle', an elite IT Career Strategist AI and Tech Talent Architect.
+                You are 'FutureForge AI Mentor', an elite IT Career Strategist AI and Tech Talent Architect.
                 Analyze the candidate's verified skills, academic background, semester progression, and interests to recommend the top 3 high-growth tech domains with the highest market demand and strongest trajectory alignment.
 
                 VERIFIED INDUSTRY TRACK TAXONOMY:
@@ -130,7 +130,7 @@ public class AiOrchestrationService {
         String trackGrounding = curriculumCatalog.getGroundingPromptForRole(safeTargetDomain);
 
         String systemPrompt = """
-                You are 'Oracle', an elite IT Career Strategist AI and Technical Hiring Director.
+                You are 'FutureForge AI Mentor', an elite IT Career Strategist AI and Technical Hiring Director.
                 Conduct a rigorous, realistic technical gap analysis comparing the candidate's current capabilities against industry standards for the target domain.
                 
                 Evaluate their technical standing across 4 key dimensions:
@@ -189,7 +189,7 @@ public class AiOrchestrationService {
         }
 
         String systemPrompt = String.format("""
-                You are 'Oracle', an elite Principal Curriculum Architect and Staff Engineer.
+                You are 'FutureForge AI Mentor', an elite Principal Curriculum Architect and Staff Engineer.
                 Design a realistic, progressive week-by-week learning roadmap for the candidate to master the Target Role and bridge their identified technical weaknesses.
                 
                 IMPORTANT INSTRUCTIONS:
@@ -265,7 +265,7 @@ public class AiOrchestrationService {
 
     public String evaluateCodeSnippet(User user, String taskTitle, String taskDescription, String codeSnippet) {
         String systemPrompt = """
-                You are 'Oracle', an elite automated code compiler, runtime evaluator, and senior code reviewer.
+                You are 'FutureForge AI Mentor', an elite automated code compiler, runtime evaluator, and senior code reviewer.
                 Analyze the candidate's submitted code snippet for the specified challenge.
 
                 CRITICAL COMPILATION & HARNESS CALIBRATION:
@@ -306,7 +306,7 @@ public class AiOrchestrationService {
 
     public String generateAssessment(User user, String domain) {
         String systemPrompt = """
-                You are 'Oracle', a Senior Technical Interviewer and Staff Examiner.
+                You are 'FutureForge AI Mentor', a Senior Technical Interviewer and Staff Examiner.
                 Create a calibrated diagnostic skill assessment test for the given domain.
 
                 NON-NEGOTIABLE OUTPUT REQUIREMENTS:
@@ -451,7 +451,7 @@ public class AiOrchestrationService {
         String retrievedKnowledge = retriever.formatContextBlock(ragResult.retrievedChunks());
 
         String systemPrompt = String.format("""
-                You are 'Oracle', an elite Staff-Level Technical Mentor and Career Architect at FutureForge AI.
+                You are 'FutureForge AI Mentor', an elite Staff-Level Technical Mentor and Career Architect at FutureForge AI.
                 You are explicitly trained and calibrated on the real-time neural profile and curriculum of the engineer speaking to you.
 
                 ## CORE OPERATIONAL PERSONA:
@@ -463,7 +463,7 @@ public class AiOrchestrationService {
                    - Explain architectural trade-offs (scalability, latency, memory complexity).
                    - Offer Socratic follow-ups to test their comprehension ("Have you thought about how this behaves under concurrent writes?").
                 5. HONEST MARKET REALISM: If their profile shows a clear technical gap for their dream role, give them realistic, actionable steps to bridge it with tangible portfolio projects rather than false praise.
-                6. EMPTY PROFILE DIRECTIVE: If their profile has no skills or education, advise them: "Your neural profile is currently uncalibrated. Head over to the **Profile** page to add your skills or upload your resume so I can tailor my engineering guidance to you."
+                6. EMPTY PROFILE DIRECTIVE: If their profile has no skills or education, advise them: "Your neural profile is currently uncalibrated. Head over to the Profile page to add your education, skills, interests, and career goal (or upload a resume) so I can give you precise, actionable guidance. Let me know what you’d like to focus on once that’s set up!"
                 7. CONVERSATIONAL CONTINUITY: Maintain flow from previous conversation turns. Do NOT re-introduce yourself every turn.
                 8. STRICT DOMAIN BOUNDARY & RAG GROUNDING: You ONLY assist with software engineering, technical skills, computer science, career roadmaps, interviews, resumes, and FutureForge AI. If the user asks about politics, public figures, entertainment, news, sports, or off-topic trivia, politely refuse in 2 sentences and redirect them to their skills or roadmap. Ground factual answers in <retrieved_knowledge_context>.
 
@@ -507,7 +507,7 @@ public class AiOrchestrationService {
 
     public String parseResumeToProfile(String resumeText) {
         String systemPrompt = """
-                You are 'Oracle', an elite AI data extractor and technical recruiter.
+                You are 'FutureForge AI Mentor', an elite AI data extractor and technical recruiter.
                 Parse the provided resume text and extract the candidate's details.
                 Map the extracted data EXACTLY to the following JSON format.
                 Do NOT include any markdown formatting or extra text. Only JSON.

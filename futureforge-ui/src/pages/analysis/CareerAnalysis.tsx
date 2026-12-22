@@ -185,7 +185,7 @@ export const CareerAnalysis = () => {
             value={targetDomain}
             onChange={(e) => setTargetDomain(e.target.value)}
           />
-          <Button type="submit" disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white shrink-0">
+          <Button type="submit" disabled={isGenerating} className="shrink-0">
             {isGenerating ? "Analyzing..." : "Analyze"}
           </Button>
         </form>
@@ -235,7 +235,7 @@ export const CareerAnalysis = () => {
                 onChange={(e) => setTargetDomain(e.target.value)}
                 className="border-0 focus-visible:ring-0 shadow-none h-10 w-full lg:w-[220px]"
               />
-              <Button type="submit" disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-4 shrink-0 rounded-lg">
+              <Button type="submit" disabled={isGenerating} className="shrink-0">
                 {isGenerating ? "Analyzing..." : <><Sparkles className="h-4 w-4 mr-2" /> New Analysis</>}
               </Button>
             </form>
@@ -266,7 +266,7 @@ export const CareerAnalysis = () => {
                 Executive Market Evaluation
               </div>
               <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
-                {data.analysisResult || "Complete gap analysis evaluated by Oracle AI."}
+                {data.analysisResult || "Complete gap analysis evaluated by FutureForge AI."}
               </p>
             </div>
             {data.careerFitScore && (

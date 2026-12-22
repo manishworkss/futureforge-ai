@@ -7,6 +7,7 @@ import com.futureforge.ai.dto.request.ResetPasswordRequest;
 import com.futureforge.ai.dto.request.VerifyOtpRequest;
 import com.futureforge.ai.dto.response.AuthResponse;
 import com.futureforge.ai.entity.AuthAuditLog;
+import com.futureforge.ai.entity.RecruiterProfile;
 import com.futureforge.ai.entity.RevokedToken;
 import com.futureforge.ai.entity.User;
 import com.futureforge.ai.entity.UserProfile;
@@ -15,6 +16,7 @@ import com.futureforge.ai.entity.enums.Role;
 import com.futureforge.ai.exception.BadRequestException;
 import com.futureforge.ai.exception.UnauthorizedException;
 import com.futureforge.ai.repository.AuthAuditLogRepository;
+import com.futureforge.ai.repository.RecruiterProfileRepository;
 import com.futureforge.ai.repository.RevokedTokenRepository;
 import com.futureforge.ai.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ import java.util.Date;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final RecruiterProfileRepository recruiterProfileRepository;
     private final AuthAuditLogRepository auditLogRepository;
     private final RevokedTokenRepository revokedTokenRepository;
     private final OtpService otpService;
@@ -60,26 +63,39 @@ public class AuthService {
 
         otpService.deleteOtp(normalizedEmail);
 
+        boolean isRecruiter = "RECRUITER".equalsIgnoreCase(request.getPortal());
+        Role assignedRole = isRecruiter ? Role.RECRUITER : Role.USER;
+
         User user = User.builder()
                 .fullName(request.getFullName().trim())
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .provider(AuthProvider.LOCAL)
                 .emailVerified(true)
-                .role(Role.USER)
+                .role(assignedRole)
                 .isActive(true)
                 .tokenVersion(0)
                 .build();
 
-        UserProfile profile = UserProfile.builder()
-                .user(user)
-                .build();
-        user.setProfile(profile);
+        if (!isRecruiter) {
+            UserProfile profile = UserProfile.builder()
+                    .user(user)
+                    .build();
+            user.setProfile(profile);
+        }
 
         user = userRepository.save(user);
 
-        logAudit(user.getEmail(), "REGISTER_SUCCESS", ipAddress);
-        log.info("New user registered via OTP: {}", user.getEmail());
+        if (isRecruiter) {
+            recruiterProfileRepository.save(
+                    RecruiterProfile.builder()
+                            .user(user)
+                            .build()
+            );
+        }
+
+        logAudit(user.getEmail(), isRecruiter ? "RECRUITER_REGISTER_SUCCESS" : "REGISTER_SUCCESS", ipAddress);
+        log.info("New {} registered via OTP: {}", assignedRole, user.getEmail());
 
         return buildAuthResponse(user);
     }

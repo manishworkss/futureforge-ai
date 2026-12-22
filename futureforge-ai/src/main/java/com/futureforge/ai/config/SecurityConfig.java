@@ -81,6 +81,17 @@ public class SecurityConfig {
                     if (apiDocsEnabled) {
                         auth.requestMatchers("/api-docs/**", "/v3/api-docs/**").permitAll();
                     }
+                    // Strict portal data isolation via RBAC
+                    auth.requestMatchers("/api/recruiter/**").hasRole("RECRUITER");
+                    auth.requestMatchers(
+                            "/api/profile/**",
+                            "/api/domains/**",
+                            "/api/career/**",
+                            "/api/assessment/**",
+                            "/api/roadmaps/**",
+                            "/api/chat/**",
+                            "/api/export/**"
+                    ).hasAnyRole("USER", "ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .exceptionHandling(exceptions -> exceptions

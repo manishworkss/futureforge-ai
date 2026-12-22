@@ -250,7 +250,7 @@ export const Roadmap = () => {
                 onChange={(e) => setTargetRole(e.target.value)}
                 className="bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 h-12 rounded-xl focus-visible:ring-cyan-500"
               />
-              <Button type="submit" className="w-full sm:w-auto h-12 px-8 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold shadow-[0_0_15px_-5px_rgba(6,182,212,0.5)] transition-all shrink-0">
+              <Button type="submit" size="lg" className="w-full sm:w-auto shrink-0">
                 Map Journey
               </Button>
             </form>
@@ -326,10 +326,10 @@ export const Roadmap = () => {
           </Button>
           <Button
             onClick={() => navigate('/chat')}
-            className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 h-10 shadow-sm"
+            className="gap-2"
           >
             <Sparkles className="w-4 h-4" />
-            Ask Oracle Mentor
+            Ask FutureForge AI Mentor
           </Button>
           <Button
             onClick={handleDeleteRoadmap}
@@ -451,7 +451,7 @@ export const Roadmap = () => {
               You have officially completed all milestones for the <strong className="text-slate-900 font-bold">{data.targetRole}</strong> roadmap. 
               You are now ready to tackle the technical market.
             </p>
-            <Button onClick={() => navigate('/chat')} className="h-14 px-8 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-lg shadow-[0_0_20px_-5px_rgba(6,182,212,0.5)]">
+            <Button onClick={() => navigate('/chat')} size="lg">
               Initialize AI Interview Prep <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
           </div>

@@ -112,7 +112,7 @@ export const ForgotPassword = () => {
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full h-11 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-semibold"
+              className="w-full h-11"
             >
               {isLoading ? 'Sending code...' : <>Send Reset Code <ArrowRight className="ml-2 w-4 h-4" /></>}
             </Button>
@@ -168,7 +168,7 @@ export const ForgotPassword = () => {
             <Button
               type="submit"
               disabled={isLoading || otp.length !== 6}
-              className="w-full h-11 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-semibold"
+              className="w-full h-11"
             >
               {isLoading ? 'Updating password...' : 'Update Password'}
             </Button>

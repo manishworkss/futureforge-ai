@@ -170,7 +170,6 @@ export const Dashboard = () => {
           <Button 
             onClick={handleDownloadReport} 
             disabled={isExporting}
-            className="bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg h-11 px-6 shadow-sm font-semibold transition-all"
           >
             {isExporting ? (
               <>
@@ -205,12 +204,12 @@ export const Dashboard = () => {
           
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
-              { title: "Domain Match", desc: "Market fit & roles", icon: Compass, to: "/domains", color: "from-cyan-500 to-teal-500" },
-              { title: "Gap Analysis", desc: "4-pillar tech audit", icon: TrendingUp, to: "/analysis", color: "from-blue-500 to-indigo-500" },
-              { title: "Diagnostic Test", desc: "10 MCQs & compiler", icon: BrainCircuit, to: "/roadmap/assessment", color: "from-emerald-500 to-teal-600" },
-              { title: "Roadmaps", desc: "Curated blueprints", icon: Map, to: "/roadmap", color: "from-indigo-500 to-purple-500" },
-              { title: "Oracle Mentor", desc: "Staff engineer chat", icon: Sparkles, to: "/chat", color: "from-cyan-600 to-blue-600" },
-              { title: "Neural Profile", desc: "PDF resume parser", icon: UserCheck, to: "/profile", color: "from-amber-500 to-orange-500" },
+              { title: "01 · Neural Profile", desc: "PDF resume parser", icon: UserCheck, to: "/profile", color: "from-amber-500 to-orange-500" },
+              { title: "02 · Domain Match", desc: "Market fit & roles", icon: Compass, to: "/domains", color: "from-cyan-500 to-teal-500" },
+              { title: "03 · Gap Analysis", desc: "4-pillar tech audit", icon: TrendingUp, to: "/analysis", color: "from-blue-500 to-indigo-500" },
+              { title: "04 · Diagnostic Test", desc: "10 MCQs & compiler", icon: BrainCircuit, to: "/roadmap/assessment", color: "from-emerald-500 to-teal-600" },
+              { title: "05 · Roadmaps", desc: "Curated blueprints", icon: Map, to: "/roadmap", color: "from-indigo-500 to-purple-500" },
+              { title: "FutureForge AI Mentor", desc: "Staff engineer chat", icon: Sparkles, to: "/chat", color: "from-cyan-600 to-blue-600" },
             ].map((item, i) => {
               const Icon = item.icon;
               return (
@@ -348,7 +347,7 @@ export const Dashboard = () => {
                   <div className="flex-1 flex flex-col items-center justify-center py-10 text-center">
                     <Map className="h-12 w-12 text-slate-200 mb-4" />
                     <p className="text-slate-500 mb-6">No active roadmap.</p>
-                    <Button onClick={() => navigate('/roadmap')} className="bg-blue-600 hover:bg-blue-700 h-11 px-8">
+                    <Button onClick={() => navigate('/roadmap')} className="px-8">
                       Explore Careers
                     </Button>
                   </div>
@@ -379,7 +378,7 @@ export const Dashboard = () => {
                         </div>
                         <div className="space-y-1 min-w-0 flex-1">
                           <p className="text-xs font-semibold text-slate-500">
-                            {msg.role !== 'USER' ? 'Oracle AI' : 'You'}
+                            {msg.role !== 'USER' ? 'FutureForge AI Mentor' : 'You'}
                           </p>
                           <p className="text-sm text-slate-700 line-clamp-2 leading-snug break-words">
                             {msg.content}
@@ -395,7 +394,7 @@ export const Dashboard = () => {
                   </div>
                 )}
                 <div className="pt-6 mt-auto">
-                  <Button onClick={() => navigate('/chat')} className="w-full bg-blue-600 hover:bg-blue-700 h-11 font-medium">
+                  <Button onClick={() => navigate('/chat')} className="w-full">
                     Start Chatting
                   </Button>
                 </div>
@@ -478,8 +477,8 @@ export const Dashboard = () => {
                       <div className="flex gap-3 items-start">
                         <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
                         <div>
-                          <p className="font-medium text-sm text-slate-900 dark:text-slate-100">AI Oracle Mentorship</p>
-                          <p className="text-xs text-slate-500">Use the interactive chat to ask interview questions, salary advice, or request code reviews from your 24/7 Oracle Mentor.</p>
+                          <p className="font-medium text-sm text-slate-900 dark:text-slate-100">FutureForge AI Mentorship</p>
+                          <p className="text-xs text-slate-500">Use the interactive chat to ask interview questions, salary advice, or request code reviews from your 24/7 FutureForge AI Mentor.</p>
                         </div>
                       </div>
                     </div>
