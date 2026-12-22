@@ -1,0 +1,116 @@
+[
+  {
+    "source": "FutureForge Platform Docs",
+    "title": "FutureForge AI Platform Overview & 9-Stage Student Learning Journey",
+    "content": "FutureForge AI guides students through 9 sequential stages: 01 Profile completion (education, career goal, skills, interests or PDF resume upload), 02 Initial 30-mark Baseline Assessment (one-time test), 03 AI Domain Selection (4 tailored recommendations or Custom Domain), 04 Personalized Roadmap generation (strict sequential locking), 05 Learning Workspace (overview, core concepts, practice, validated resources, AI mentor), 06 Assessments audit history, 07 Final Certification (3 mandatory exams: Beginner, Intermediate, Advanced), 08 AI Skill Report (real DB metrics), and 09 Career Opportunities (consent-based HR matching).",
+    "referenceUrl": "https://roadmap.sh/"
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Profile Calibration Lock & Onboarding Rules",
+    "content": "When a new student registers, only 01 Profile and FutureForge AI Mentor are unlocked. All other workspace stages remain locked until education, career goal, at least one skill, and at least one interest are saved (manually or via PDF resume auto-fill). If a student's profile is uncalibrated, FutureForge AI Mentor instructs them to complete the Profile page first.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Initial 30-Mark Baseline Assessment & Classification",
+    "content": "The Initial Assessment is a one-time 30-mark diagnostic tailored to the student's profile: 5 Beginner questions (10 marks), 5 Intermediate questions (10 marks), and 5 Advanced questions (10 marks). Classification bands are 0-10 Beginner, 11-20 Intermediate, and 21-30 Advanced. It cannot be retaken once submitted and anchors domain matching and roadmap difficulty.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Strict Sequential Unlocking & 95% Mastery Threshold",
+    "content": "Only Step 1 of a personalized roadmap starts unlocked. Step 2 and all later milestones remain strictly locked at the backend API level (HTTP 403) until the previous step's mastery assessment is passed at 95% or higher. Students have unlimited retries with escalating difficulty and semantic deduplication so questions never repeat. Failing a revision retry on an already-completed milestone never downgrades its COMPLETED status or original completion timestamp.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Final Certification Exams, QR Certificate & Public Verification",
+    "content": "After all roadmap milestones reach COMPLETED status, three mandatory Final Certification exams unlock: Beginner (max 3 attempts), Intermediate (max 3 attempts), and Advanced (max 2 attempts), configurable via policy properties. Passing all three automatically generates an HMAC-SHA256 signed certificate with unique code FF-YYYY-XXXXXXXX, downloadable PDF, offline QR code, public /verify/{certificateCode} link, and LinkedIn credential export. No email or private exam answers are exposed on the public verification page.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Consent-Based HR Sharing & Isolated Recruiter Portal",
+    "content": "FutureForge operates a strictly isolated Recruiter Portal (Role.RECRUITER, recruiter_* tables, separate session tokens). Certified students remain private by default until they explicitly opt in to shareWithHr consent on the Career Opportunities page. Revoking consent immediately hides the candidate from recruiter listings, shortlisting, and invitations. Every student's data is isolated strictly to their authenticated identity.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Policy",
+    "title": "Exam Integrity & Anti-Cheat Rules",
+    "content": "Whenever a student has an active Initial Assessment, Milestone Mastery Assessment, or Final Certification exam open, FutureForge AI Mentor receives an ACTIVE_EXAM_ALERT and must strictly refuse to reveal exam answers, solve active test questions, or confirm multiple-choice options. It may only remind the student to finish the exam honestly.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "FutureForge Platform Docs",
+    "title": "Data Persistence & History Protection",
+    "content": "All profiles, assessments, submitted answers, AI feedback, completed milestones, certificates, skill reports, and chat conversations persist server-side in MySQL rather than browser storage. Once a roadmap has saved attempts, completed steps, or a certificate, re-selecting a domain is blocked to protect student learning history from accidental overwrite.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "Backend & Distributed Systems Engineering Track",
+    "content": "Core competencies: Java 17+, Spring Boot 3, REST/gRPC API contracts, concurrency and row-level locking (PESSIMISTIC_WRITE), relational schema design and SQL indexing (MySQL/PostgreSQL ACID transactions), Redis caching, Apache Kafka event streaming, Flyway migrations, OpenTelemetry observability, and JUnit/MockMvc testing.",
+    "referenceUrl": "https://spring.io/guides"
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "Cloud, Docker, Kubernetes & DevOps SRE Track",
+    "content": "Core competencies: multi-stage Docker builds, container isolation, Kubernetes workloads (Deployments, Services, Ingress, Probes, Resource Limits, CrashLoopBackOff/OOMKilled diagnosis), Terraform Infrastructure-as-Code, GitHub Actions CI/CD, and Prometheus/Grafana SLO monitoring.",
+    "referenceUrl": "https://kubernetes.io/docs/home/"
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "AI, Machine Learning & RAG Systems Engineering Track",
+    "content": "Core competencies: Python, PyTorch, scikit-learn evaluation, Retrieval-Augmented Generation (RAG) with document chunking, IDF/BM25 lexical and vector retrieval, prompt-injection defense, golden evaluation datasets, fine-tuning JSONL preparation (SFT/LoRA), FastAPI model serving, and latency/error telemetry.",
+    "referenceUrl": "https://pytorch.org/docs/stable/index.html"
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "Full-Stack TypeScript & React Engineering Track",
+    "content": "Core competencies: strict TypeScript, React hooks and state architecture, React Router protected layouts, single-flight Axios JWT refresh interceptors, WCAG AA accessibility, responsive layouts, Vite code splitting, and automated Vitest/React Testing Library verification.",
+    "referenceUrl": "https://react.dev/learn"
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "Data Engineering & SQL Analytics Track",
+    "content": "Core competencies: SQL window functions and query plans, columnar formats (Parquet/Iceberg), idempotent ELT pipelines with dbt, DAG orchestration with Apache Airflow, PySpark distributed processing, schema contracts, and BI dashboard storytelling.",
+    "referenceUrl": "https://docs.getdbt.com/docs/introduction"
+  },
+  {
+    "source": "Curated Curriculum",
+    "title": "Application Security & Authentication Best Practices",
+    "content": "Core competencies: OWASP Top 10 mitigations, salted bcrypt/Argon2 hashing, short-lived JWT access tokens with refresh rotation and JTI revocation, OAuth2 fragment handling, rate limiting, strict RBAC ownership checks against IDOR, and input sanitization.",
+    "referenceUrl": "https://owasp.org/www-project-top-ten/"
+  },
+  {
+    "source": "Non-Technical Curriculum",
+    "title": "Product Management & Strategy Track",
+    "content": "Core competencies: user discovery interviews, PRDs and crisp problem statements, RICE/impact prioritization, activation and retention funnels, North Star metrics, A/B experimentation, stakeholder alignment, agile roadmapping, and go-to-market launches.",
+    "referenceUrl": "https://roadmap.sh/product-manager"
+  },
+  {
+    "source": "Non-Technical Curriculum",
+    "title": "UI/UX Design & Design Systems Track",
+    "content": "Core competencies: user research, information architecture, wireframing, Figma auto-layout components and design tokens, usability testing, heuristic evaluation, WCAG contrast and keyboard accessibility, and developer handoff specs.",
+    "referenceUrl": "https://www.nngroup.com/articles/"
+  },
+  {
+    "source": "Non-Technical Curriculum",
+    "title": "Digital Marketing, SEO & Growth Analytics Track",
+    "content": "Core competencies: audience segmentation, technical and content SEO, funnel conversion rate optimization (CRO), paid acquisition CAC/LTV unit economics, email lifecycle campaigns, GA4 attribution, and ethical A/B testing.",
+    "referenceUrl": "https://developers.google.com/search/docs"
+  },
+  {
+    "source": "Non-Technical Curriculum",
+    "title": "Business Analysis, Finance & FP&A Track",
+    "content": "Core competencies: requirements elicitation, process mapping (BPMN), financial statements (P&L, balance sheet, cash flow), budgeting and variance analysis, unit economics (gross margin, payback period), Excel/SQL modeling, and executive communication.",
+    "referenceUrl": "https://www.cfainstitute.org/"
+  },
+  {
+    "source": "Career Coaching Playbook",
+    "title": "Technical Interview, DSA & Resume Strategy",
+    "content": "Focus coding prep on clean standalone functions covering edge cases (empty, single element, nulls, duplicates), optimal Big-O time/space complexity, and readable naming. Quantify resume bullets with action, scope, and verified metric. Pair DSA fundamentals with 1-2 deployed production projects.",
+    "referenceUrl": "https://roadmap.sh/computer-science"
+  }
+]

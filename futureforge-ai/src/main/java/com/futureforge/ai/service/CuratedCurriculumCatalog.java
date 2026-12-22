@@ -88,6 +88,47 @@ public class CuratedCurriculumCatalog {
                             "https://roadmap.sh/cyber-security"
                     ),
                     "Threat modeling, OWASP Top 10 mitigations, OAuth2/JWT hardening, secret lifecycle governance, static/dynamic security testing"
+            ),
+            new TrackCatalog(
+                    "Product Management & Strategy",
+                    List.of("product", "pm", "roadmap", "stakeholder", "agile", "scrum", "prd", "strategy"),
+                    List.of(
+                            "https://roadmap.sh/product-manager",
+                            "https://www.svpg.com/articles/",
+                            "https://www.atlassian.com/agile/product-management"
+                    ),
+                    "User discovery, PRD writing, RICE prioritization, activation/retention metrics, A/B testing, go-to-market execution"
+            ),
+            new TrackCatalog(
+                    "UI/UX Design & Design Systems",
+                    List.of("ux", "ui", "design", "figma", "wireframe", "prototype", "accessibility", "usability"),
+                    List.of(
+                            "https://www.nngroup.com/articles/",
+                            "https://help.figma.com/",
+                            "https://www.w3.org/WAI/standards-guidelines/wcag/",
+                            "https://roadmap.sh/ux-design"
+                    ),
+                    "User research, information architecture, Figma design tokens, prototyping, usability testing, WCAG AA accessibility"
+            ),
+            new TrackCatalog(
+                    "Digital Marketing & Growth Analytics",
+                    List.of("marketing", "seo", "growth", "content", "campaign", "ads", "cro", "social media"),
+                    List.of(
+                            "https://developers.google.com/search/docs",
+                            "https://skillshop.withgoogle.com/",
+                            "https://analytics.google.com/"
+                    ),
+                    "Technical/content SEO, funnel conversion optimization, CAC/LTV unit economics, lifecycle email, GA4 attribution"
+            ),
+            new TrackCatalog(
+                    "Business Analysis & Finance",
+                    List.of("finance", "financial", "accounting", "fp&a", "business analyst", "excel", "consulting", "valuation"),
+                    List.of(
+                            "https://www.cfainstitute.org/",
+                            "https://corporatefinanceinstitute.com/resources/",
+                            "https://www.postgresql.org/docs/current/"
+                    ),
+                    "Requirements elicitation, P&L/cash-flow modeling, variance analysis, unit economics, SQL reporting, executive communication"
             )
     );
 

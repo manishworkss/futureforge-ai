@@ -1,27 +1,37 @@
 package com.futureforge.ai.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.futureforge.ai.entity.AssessmentAttempt;
 import com.futureforge.ai.entity.CareerAnalysis;
 import com.futureforge.ai.entity.Roadmap;
 import com.futureforge.ai.entity.RoadmapMilestone;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * Lightweight, domain-scoped Retrieval-Augmented Generation (RAG) engine for FutureForge AI.
- * Indexes curated platform documentation, verified engineering tracks, and the candidate's
- * live career artifacts, retrieving top-K relevant context via BM25-weighted lexical scoring
- * while blocking out-of-domain general/political/celebrity queries before LLM generation.
+ * Domain-scoped Retrieval-Augmented Generation (RAG) engine for FutureForge AI Mentor.
+ * Loads curated platform policies, technical tracks, and non-technical career tracks from
+ * classpath `rag/futureforge_knowledge_base.json` once at startup (immutable, thread-safe),
+ * merges each authenticated student's live artifacts per request in a fresh local list
+ * (zero cross-student leakage), ranks with IDF-weighted lexical scoring + synonyms, and
+ * blocks off-topic political/celebrity/trivia queries before calling the LLM.
  */
 @Service
+@Slf4j
 public class KnowledgeRetrievalService {
 
     public static final String OFF_TOPIC_REFUSAL_MESSAGE =
             "I'm **FutureForge AI Mentor**, FutureForge AI's Career & Technical Skill Mentor. " +
             "I am strictly scoped to software engineering, technical skills, career roadmaps, gap analyses, coding preparation, and FutureForge AI guidance—I cannot answer general-knowledge, political, news, or off-topic questions. " +
             "Ask me about your active roadmap, system design, debugging code, or skills you want to build next!";
+
+    private static final String KNOWLEDGE_BASE_PATH = "rag/futureforge_knowledge_base.json";
 
     private static final Set<String> STOP_WORDS = Set.of(
             "a", "an", "the", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did",
@@ -42,8 +52,16 @@ public class KnowledgeRetrievalService {
     );
 
     private static final Set<String> IN_DOMAIN_KEYWORDS = Set.of(
-            "futureforge", "oracle", "roadmap", "milestone", "assessment", "career", "skill", "skills",
-            "domain", "resume", "cv", "portfolio", "interview", "internship", "job", "salary", "mentor",
+            // Platform & 9-stage Student Learning Journey
+            "futureforge", "roadmap", "milestone", "milestones", "assessment", "assessments",
+            "baseline", "threshold", "95%", "mastery", "retry", "retries", "unlock", "locked",
+            "certification", "certificate", "verify", "verification", "qr", "hmac", "consent",
+            "recruiter", "hr", "shortlist", "invitation", "journey", "report", "profile", "analysis",
+            "domain", "domains", "mentor", "export", "pdf",
+            // Career & job prep
+            "career", "skill", "skills", "resume", "cv", "portfolio", "interview", "internship",
+            "job", "salary", "role", "roles",
+            // Technical engineering tracks
             "code", "coding", "program", "programming", "software", "engineer", "engineering", "developer",
             "java", "spring", "python", "javascript", "typescript", "react", "node", "sql", "mysql", "postgres",
             "postgresql", "mongodb", "redis", "kafka", "docker", "kubernetes", "k8s", "aws", "gcp", "azure",
@@ -53,85 +71,55 @@ public class KnowledgeRetrievalService {
             "algorithm", "algorithms", "dsa", "leetcode", "linked", "tree", "graph", "dp", "complexity",
             "ai", "ml", "llm", "rag", "pytorch", "tensorflow", "fastapi", "security", "oauth", "oauth2",
             "jwt", "owasp", "xss", "csrf", "html", "css", "tailwind", "vite", "bug", "debug", "error",
-            "exception", "test", "testing", "junit", "vitest", "pdf", "export", "profile", "analysis",
+            "exception", "test", "testing", "junit", "vitest", "flyway", "fine-tuning", "jsonl", "dataset",
+            "dbt", "airflow", "spark", "parquet", "iceberg",
+            // Non-technical career tracks
+            "product", "pm", "prd", "rice", "stakeholder", "agile", "scrum", "strategy", "ux", "ui",
+            "design", "figma", "wireframe", "prototype", "usability", "wcag", "accessibility",
+            "marketing", "seo", "growth", "funnel", "cro", "cac", "ltv", "ga4", "campaign",
+            "finance", "financial", "accounting", "fp&a", "business", "analyst", "analytics", "excel",
+            "consulting", "management", "kpi", "metrics",
+            // Conversational openers
             "hi", "hello", "hey", "thanks", "thank", "help"
     );
 
-    private static final Map<String, List<String>> DOMAIN_SYNONYMS = Map.of(
-            "k8s", List.of("kubernetes", "pods", "containers", "helm"),
-            "db", List.of("database", "sql", "mysql", "postgresql", "indexing"),
-            "dsa", List.of("algorithms", "data", "structures", "leetcode", "complexity"),
-            "ml", List.of("machine", "learning", "pytorch", "model", "ai"),
-            "rag", List.of("retrieval", "augmented", "generation", "vector", "grounding"),
-            "auth", List.of("oauth2", "jwt", "security", "authentication")
+    private static final Map<String, List<String>> DOMAIN_SYNONYMS = Map.ofEntries(
+            Map.entry("k8s", List.of("kubernetes", "pods", "containers", "helm")),
+            Map.entry("db", List.of("database", "sql", "mysql", "postgresql", "indexing")),
+            Map.entry("dsa", List.of("algorithms", "data", "structures", "leetcode", "complexity")),
+            Map.entry("ml", List.of("machine", "learning", "pytorch", "model", "ai")),
+            Map.entry("rag", List.of("retrieval", "augmented", "generation", "idf", "bm25", "grounding")),
+            Map.entry("auth", List.of("oauth2", "jwt", "security", "authentication", "rbac")),
+            Map.entry("cert", List.of("certificate", "certification", "qr", "verify", "hmac")),
+            Map.entry("hr", List.of("recruiter", "consent", "shortlist", "opportunities")),
+            Map.entry("pm", List.of("product", "prd", "rice", "roadmap", "stakeholder")),
+            Map.entry("ux", List.of("figma", "usability", "wireframe", "accessibility", "design"))
     );
 
     public record KnowledgeChunk(String source, String title, String content, String referenceUrl) {}
 
     public record RetrievalResult(boolean offTopic, List<KnowledgeChunk> retrievedChunks) {}
 
-    private static final List<KnowledgeChunk> STATIC_CORPUS = List.of(
+    private static final List<KnowledgeChunk> FALLBACK_CORPUS = List.of(
             new KnowledgeChunk(
                     "FutureForge Platform Docs",
-                    "FutureForge AI Platform Overview & Core Modules",
-                    "FutureForge AI is an enterprise career intelligence and technical skill-building platform. " +
-                    "Its core modules are: (1) Neural Profile & PDF Resume Parser to calibrate your skills and goals, " +
-                    "(2) Domain Matching to score your fit across engineering tracks without skill hallucination, " +
-                    "(3) Career Gap Analysis comparing your current stack against production hiring bars, " +
-                    "(4) Diagnostic Skill Assessments (10 calibrated MCQs + 2 coding tasks with an AI virtual compiler), " +
-                    "(5) Personalized Multi-Week Roadmaps with tracked milestones and official documentation links, " +
-                    "(6) Executive PDF Career Report export, and (7) FutureForge AI Mentor, your grounded AI Technical Mentor.",
+                    "FutureForge AI 9-Stage Student Learning Journey",
+                    "FutureForge AI guides students through Profile, Initial 30-mark Baseline Assessment, AI Domain Selection, Personalized Roadmap (95% step mastery), Learning Workspace, Assessments history, Final 3-tier Certification, Skill Report, and consent-based Career Opportunities.",
                     "https://roadmap.sh/"
-            ),
-            new KnowledgeChunk(
-                    "Curated Curriculum",
-                    "Backend & Distributed Systems Engineering Track",
-                    "Core competencies: Java 17+, Spring Boot 3, REST/gRPC API contracts, concurrency control, " +
-                    "relational schema design & SQL indexing (PostgreSQL/MySQL ACID transactions), Redis distributed caching, " +
-                    "Apache Kafka event streaming, OpenTelemetry observability, and JUnit/MockMvc testing.",
-                    "https://spring.io/guides"
-            ),
-            new KnowledgeChunk(
-                    "Curated Curriculum",
-                    "Cloud, Docker, Kubernetes & DevOps SRE Track",
-                    "Core competencies: multi-stage Docker builds, container isolation, Kubernetes workloads (Deployments, " +
-                    "Services, Ingress, Probes, Resource Limits, troubleshooting CrashLoopBackOff/OOMKilled), " +
-                    "Terraform Infrastructure-as-Code, GitHub Actions CI/CD, and Prometheus/Grafana SLO monitoring.",
-                    "https://kubernetes.io/docs/home/"
-            ),
-            new KnowledgeChunk(
-                    "Curated Curriculum",
-                    "AI / Machine Learning & RAG Systems Engineering",
-                    "Core competencies: Python, PyTorch, scikit-learn evaluation, Retrieval-Augmented Generation (RAG) " +
-                    "architectures (document chunking, hybrid BM25/vector retrieval, grounding context injection, " +
-                    "citation verification, and prompt-injection defense), FastAPI model serving, and MLOps telemetry.",
-                    "https://pytorch.org/docs/stable/index.html"
-            ),
-            new KnowledgeChunk(
-                    "Curated Curriculum",
-                    "Full-Stack TypeScript & React Engineering Track",
-                    "Core competencies: strict TypeScript, React hooks & state architecture, React Router navigation, " +
-                    "Axios single-flight JWT refresh interceptors, accessibility (WCAG AA), Core Web Vitals optimization, " +
-                    "and automated testing with Vitest and React Testing Library.",
-                    "https://react.dev/learn"
-            ),
-            new KnowledgeChunk(
-                    "Curated Curriculum",
-                    "Application Security & Authentication Best Practices",
-                    "Core competencies: OWASP Top 10 defenses, salted password/OTP hashing, short-lived JWT access tokens " +
-                    "with refresh token rotation and JTI revocation, OAuth2 fragment handling to prevent referrer leakage, " +
-                    "rate limiting, and strict server-side input validation.",
-                    "https://owasp.org/www-project-top-ten/"
-            ),
-            new KnowledgeChunk(
-                    "Career Coaching Playbook",
-                    "Technical Interview, DSA & Code Evaluation Strategy",
-                    "For coding interviews and FutureForge skill assessments, submit clean standalone functions focusing on " +
-                    "edge cases (empty input, single element, null/duplicates), optimal Big-O time/space complexity, " +
-                    "and clear variable naming. Pair DSA mastery with 1-2 production-deployed portfolio systems.",
-                    "https://roadmap.sh/computer-science"
             )
     );
+
+    private final List<KnowledgeChunk> staticCorpus;
+    private final Map<String, Double> idfWeights;
+
+    public KnowledgeRetrievalService() {
+        this.staticCorpus = loadStaticCorpus();
+        this.idfWeights = computeIdf(this.staticCorpus);
+    }
+
+    public int getCorpusSize() {
+        return staticCorpus.size();
+    }
 
     public RetrievalResult retrieveForQuery(
             String latestUserQuery,
@@ -144,7 +132,8 @@ public class KnowledgeRetrievalService {
             return new RetrievalResult(true, List.of());
         }
 
-        List<KnowledgeChunk> dynamicCorpus = new ArrayList<>(STATIC_CORPUS);
+        // Fresh local list per request ensures strict per-student data isolation
+        List<KnowledgeChunk> dynamicCorpus = new ArrayList<>(staticCorpus);
         if (profileContext != null && !profileContext.isBlank() && !profileContext.contains("No profile data")) {
             dynamicCorpus.add(new KnowledgeChunk(
                     "Candidate Profile",
@@ -193,7 +182,7 @@ public class KnowledgeRetrievalService {
 
         List<String> queryTokens = expandTokens(tokenize(latestUserQuery));
         if (queryTokens.isEmpty()) {
-            return new RetrievalResult(false, STATIC_CORPUS.subList(0, 2));
+            return new RetrievalResult(false, staticCorpus.subList(0, Math.min(2, staticCorpus.size())));
         }
 
         List<ScoredChunk> scored = new ArrayList<>();
@@ -210,7 +199,7 @@ public class KnowledgeRetrievalService {
             topChunks.add(scored.get(i).chunk());
         }
         if (topChunks.isEmpty()) {
-            topChunks.add(STATIC_CORPUS.get(0));
+            topChunks.add(staticCorpus.get(0));
         }
 
         return new RetrievalResult(false, topChunks);
@@ -222,14 +211,14 @@ public class KnowledgeRetrievalService {
         }
         String lower = query.toLowerCase(Locale.ROOT).trim();
 
-        boolean hasTechOrPlatformKeyword = false;
+        boolean hasInDomainKeyword = false;
         for (String kw : IN_DOMAIN_KEYWORDS) {
             if (containsWordOrPhrase(lower, kw)) {
-                hasTechOrPlatformKeyword = true;
+                hasInDomainKeyword = true;
                 break;
             }
         }
-        if (hasTechOrPlatformKeyword) {
+        if (hasInDomainKeyword) {
             return false;
         }
 
@@ -239,10 +228,10 @@ public class KnowledgeRetrievalService {
             }
         }
 
-        // General biographical "who is <person>" / trivia "what is capital of <country>" not matching any tech/platform term
+        // General biographical / geography trivia not matching any career, skill, or platform term
         if ((lower.startsWith("who is ") || lower.startsWith("who was ")
                 || lower.startsWith("when was ") || lower.startsWith("where is "))
-                && !lower.contains("oracle") && !lower.contains("futureforge")) {
+                && !lower.contains("futureforge")) {
             return true;
         }
 
@@ -265,15 +254,54 @@ public class KnowledgeRetrievalService {
         return sb.toString();
     }
 
+    private List<KnowledgeChunk> loadStaticCorpus() {
+        try {
+            ClassPathResource resource = new ClassPathResource(KNOWLEDGE_BASE_PATH);
+            if (!resource.exists()) {
+                log.warn("Knowledge base resource {} missing; using fallback corpus", KNOWLEDGE_BASE_PATH);
+                return FALLBACK_CORPUS;
+            }
+            ObjectMapper mapper = new ObjectMapper();
+            try (InputStream in = resource.getInputStream()) {
+                List<KnowledgeChunk> loaded = mapper.readValue(in, new TypeReference<>() {});
+                if (loaded != null && !loaded.isEmpty()) {
+                    log.info("Loaded {} curated RAG knowledge chunks from {}", loaded.size(), KNOWLEDGE_BASE_PATH);
+                    return List.copyOf(loaded);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to load RAG knowledge base {}: {}", KNOWLEDGE_BASE_PATH, e.getMessage());
+        }
+        return FALLBACK_CORPUS;
+    }
+
+    private Map<String, Double> computeIdf(List<KnowledgeChunk> corpus) {
+        Map<String, Integer> docFreq = new HashMap<>();
+        int n = corpus.size();
+        for (KnowledgeChunk chunk : corpus) {
+            Set<String> uniqueTokens = new HashSet<>(tokenize(chunk.source() + " " + chunk.title() + " " + chunk.content()));
+            for (String token : uniqueTokens) {
+                docFreq.merge(token, 1, Integer::sum);
+            }
+        }
+        Map<String, Double> idf = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : docFreq.entrySet()) {
+            double weight = Math.log(1.0 + (n + 0.5) / (entry.getValue() + 0.5));
+            idf.put(entry.getKey(), weight);
+        }
+        return idf;
+    }
+
     private double scoreChunk(List<String> queryTokens, KnowledgeChunk chunk) {
-        String haystack = (chunk.source() + " " + chunk.title() + " " + chunk.content()).toLowerCase(Locale.ROOT);
         String titleLower = chunk.title().toLowerCase(Locale.ROOT);
+        String bodyLower = (chunk.source() + " " + chunk.content()).toLowerCase(Locale.ROOT);
         double score = 0.0;
         for (String token : queryTokens) {
+            double idf = idfWeights.getOrDefault(token, 1.5);
             if (titleLower.contains(token)) {
-                score += 3.0;
-            } else if (haystack.contains(token)) {
-                score += 1.2;
+                score += 2.6 * idf;
+            } else if (bodyLower.contains(token)) {
+                score += 1.0 * idf;
             }
         }
         return score;
