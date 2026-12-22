@@ -16,6 +16,15 @@ import { Roadmap } from './pages/roadmap/Roadmap'
 import { Assessment } from './pages/roadmap/Assessment'
 import { Chat } from './pages/chat/Chat'
 import { RecruiterPortal } from './pages/recruiter/RecruiterPortal'
+import { PublicCertificateVerifyPage } from './pages/PublicCertificateVerifyPage'
+import { InitialAssessmentPage } from './pages/journey/InitialAssessmentPage'
+import { DomainSelectionPage } from './pages/journey/DomainSelectionPage'
+import { PersonalizedRoadmapPage } from './pages/journey/PersonalizedRoadmapPage'
+import { LearningWorkspacePage } from './pages/journey/LearningWorkspacePage'
+import { AssessmentHistoryPage } from './pages/journey/AssessmentHistoryPage'
+import { FinalCertificationPage } from './pages/journey/FinalCertificationPage'
+import { SkillReportPage } from './pages/journey/SkillReportPage'
+import { CareerOpportunitiesPage } from './pages/journey/CareerOpportunitiesPage'
 import { Toaster } from './components/ui/sonner'
 
 function App() {
@@ -26,6 +35,7 @@ function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/student-workspace" element={<PortalLanding portal="student" />} />
         <Route path="/recruiter-portal" element={<PortalLanding portal="recruiter" />} />
+        <Route path="/verify/:certificateCode" element={<PublicCertificateVerifyPage />} />
         
         {/* Auth Routes */}
         <Route path="/auth/login" element={<Login />} />
@@ -44,6 +54,14 @@ function App() {
           <Route path="/roadmap" element={<Roadmap />} />
           <Route path="/roadmap/assessment" element={<Assessment />} />
           <Route path="/assessment" element={<Navigate to="/roadmap/assessment" replace />} />
+          <Route path="/journey/initial-assessment" element={<InitialAssessmentPage />} />
+          <Route path="/journey/domains" element={<DomainSelectionPage />} />
+          <Route path="/journey/roadmap" element={<PersonalizedRoadmapPage />} />
+          <Route path="/journey/learn" element={<LearningWorkspacePage />} />
+          <Route path="/journey/assessments" element={<AssessmentHistoryPage />} />
+          <Route path="/journey/final-certification" element={<FinalCertificationPage />} />
+          <Route path="/journey/skill-report" element={<SkillReportPage />} />
+          <Route path="/journey/opportunities" element={<CareerOpportunitiesPage />} />
           <Route path="/chat" element={<Chat />} />
         </Route>
         

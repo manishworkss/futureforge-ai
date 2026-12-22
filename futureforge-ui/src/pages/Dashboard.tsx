@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import api, { getApiErrorMessage } from '@/lib/api'
+import { journeyApi, type JourneyStatus } from '@/lib/journeyApi'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FeedbackModule } from '@/components/shared/FeedbackModule'
 
@@ -46,6 +47,7 @@ export const Dashboard = () => {
   const [activeRoadmap, setActiveRoadmap] = useState<RoadmapSummary | null>(null);
   const [latestAnalysis, setLatestAnalysis] = useState<AnalysisSummary | null>(null);
   const [recentChat, setRecentChat] = useState<ChatMessageSummary[]>([]);
+  const [journeyStatus, setJourneyStatus] = useState<JourneyStatus | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const fetchDashboardData = useCallback(async () => {
@@ -82,6 +84,13 @@ export const Dashboard = () => {
         }
       } catch {
         // Optional widget data
+      }
+
+      try {
+        const js = await journeyApi.getStatus();
+        setJourneyStatus(js);
+      } catch {
+        // Optional journey status summary
       }
 
       try {
@@ -184,6 +193,45 @@ export const Dashboard = () => {
             )}
           </Button>
         </motion.div>
+
+        {/* Active Learning Journey Progress Card */}
+        {journeyStatus && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="rounded-xl border border-cyan-200 bg-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
+          >
+            <div className="space-y-1.5 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-700">
+                  Student Learning Journey
+                </span>
+                {journeyStatus.selectedDomain && (
+                  <Badge variant="outline" className="border-cyan-200 bg-cyan-50 text-cyan-800">
+                    {journeyStatus.selectedDomain}
+                  </Badge>
+                )}
+                {journeyStatus.initialLevel && (
+                  <Badge variant="outline" className="border-slate-200 text-slate-700">
+                    Baseline: {journeyStatus.initialScore}/30 ({journeyStatus.initialLevel})
+                  </Badge>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <Progress value={journeyStatus.overallProgressPct} className="h-2 flex-1 max-w-md bg-slate-100 [&>div]:bg-cyan-600" />
+                <span className="text-sm font-bold text-slate-900 tabular-nums">{journeyStatus.overallProgressPct}%</span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Milestones completed: {journeyStatus.completedSteps}/{journeyStatus.totalSteps}
+                {journeyStatus.certified ? ` · Certified (${journeyStatus.certificateCode})` : ''}
+              </p>
+            </div>
+            <Button onClick={() => navigate(journeyStatus.nextRoute)}>
+              {journeyStatus.nextActionLabel} <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </motion.div>
+        )}
 
         {/* Quick Enterprise Launchpad */}
         <motion.div 

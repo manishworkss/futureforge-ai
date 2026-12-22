@@ -72,6 +72,7 @@ public class SecurityConfig {
                             "/api/auth/refresh",
                             "/api/auth/forgot-password",
                             "/api/auth/reset-password",
+                            "/api/public/certificates/**",
                             "/oauth2/**",
                             "/login/oauth2/**"
                     ).permitAll();
@@ -90,7 +91,8 @@ public class SecurityConfig {
                             "/api/assessment/**",
                             "/api/roadmaps/**",
                             "/api/chat/**",
-                            "/api/export/**"
+                            "/api/export/**",
+                            "/api/journey/**"
                     ).hasAnyRole("USER", "ADMIN");
                     auth.anyRequest().authenticated();
                 })

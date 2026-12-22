@@ -96,3 +96,12 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:https://*.vercel.app,http://localhost:3000,http://localhost:5173}
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI:https://futureforge-ui.vercel.app/oauth2/redirect}
+  journey:
+    initial-beginner-max: ${JOURNEY_INITIAL_BEGINNER_MAX:10}
+    initial-intermediate-max: ${JOURNEY_INITIAL_INTERMEDIATE_MAX:20}
+    step-pass-threshold: ${JOURNEY_STEP_PASS_THRESHOLD:95}
+    final-pass-threshold: ${JOURNEY_FINAL_PASS_THRESHOLD:85}
+    final-beginner-max-attempts: ${JOURNEY_FINAL_BEGINNER_MAX_ATTEMPTS:3}
+    final-intermediate-max-attempts: ${JOURNEY_FINAL_INTERMEDIATE_MAX_ATTEMPTS:3}
+    final-advanced-max-attempts: ${JOURNEY_FINAL_ADVANCED_MAX_ATTEMPTS:2}
+    public-verify-base-url: ${APP_PUBLIC_BASE_URL:https://futureforge-ui.vercel.app}

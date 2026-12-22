@@ -15,6 +15,7 @@ import com.futureforge.ai.repository.ChatMessageRepository;
 import com.futureforge.ai.repository.RoadmapRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -37,6 +38,10 @@ public class AiOrchestrationService {
     private final AiInteractionTelemetryRepository telemetryRepository;
     private final AssessmentAttemptRepository assessmentAttemptRepository;
     private final KnowledgeRetrievalService knowledgeRetrievalService;
+
+    @Autowired(required = false)
+    @Lazy
+    private StudentJourneyService studentJourneyService;
 
     @Autowired
     public AiOrchestrationService(
@@ -450,6 +455,18 @@ public class AiOrchestrationService {
 
         String retrievedKnowledge = retriever.formatContextBlock(ragResult.retrievedChunks());
 
+        String journeyContext = "";
+        if (studentJourneyService != null && user != null) {
+            try {
+                journeyContext = studentJourneyService.buildMentorJourneyContext(user);
+            } catch (Exception ex) {
+                log.debug("Journey context lookup skipped: {}", ex.getMessage());
+            }
+        }
+        String examIntegrityDirective = journeyContext.contains("ACTIVE_EXAM_ALERT")
+                ? "\n9. EXAM INTEGRITY (CRITICAL): The student currently has an ACTIVE assessment open. Strictly refuse to reveal exam answers, solve assessment questions, or confirm multiple-choice options. Only explain high-level general concepts if appropriate after reminding them to complete the assessment honestly.\n"
+                : "";
+
         String systemPrompt = String.format("""
                 You are 'FutureForge AI Mentor', an elite Staff-Level Technical Mentor and Career Architect at FutureForge AI.
                 You are explicitly trained and calibrated on the real-time neural profile and curriculum of the engineer speaking to you.
@@ -465,7 +482,7 @@ public class AiOrchestrationService {
                 5. HONEST MARKET REALISM: If their profile shows a clear technical gap for their dream role, give them realistic, actionable steps to bridge it with tangible portfolio projects rather than false praise.
                 6. EMPTY PROFILE DIRECTIVE: If their profile has no skills or education, advise them: "Your neural profile is currently uncalibrated. Head over to the Profile page to add your education, skills, interests, and career goal (or upload a resume) so I can give you precise, actionable guidance. Let me know what you’d like to focus on once that’s set up!"
                 7. CONVERSATIONAL CONTINUITY: Maintain flow from previous conversation turns. Do NOT re-introduce yourself every turn.
-                8. STRICT DOMAIN BOUNDARY & RAG GROUNDING: You ONLY assist with software engineering, technical skills, computer science, career roadmaps, interviews, resumes, and FutureForge AI. If the user asks about politics, public figures, entertainment, news, sports, or off-topic trivia, politely refuse in 2 sentences and redirect them to their skills or roadmap. Ground factual answers in <retrieved_knowledge_context>.
+                8. STRICT DOMAIN BOUNDARY & RAG GROUNDING: You ONLY assist with learning skills, computer science, software engineering, career domains (technical & non-technical), roadmaps, interviews, resumes, and FutureForge AI. If the user asks about politics, public figures, entertainment, news, sports, or off-topic trivia, politely refuse in 2 sentences and redirect them to their skills or roadmap. Ground factual answers in <retrieved_knowledge_context>.%s
 
                 ## CANDIDATE'S NEURAL PROFILE (TRAINING DATA):
                 <candidate_profile>
@@ -482,14 +499,21 @@ public class AiOrchestrationService {
                 %s
                 </active_roadmap>
 
+                ## STUDENT LEARNING JOURNEY STATUS:
+                <student_journey_context>
+                %s
+                </student_journey_context>
+
                 ## RETRIEVED KNOWLEDGE BASE CONTEXT (RAG):
                 <retrieved_knowledge_context>
                 %s
                 </retrieved_knowledge_context>
-                """, 
-                sanitizeContext(profileContext, 2000), 
-                sanitizeContext(analysisContext, 2000), 
+                """,
+                examIntegrityDirective,
+                sanitizeContext(profileContext, 2000),
+                sanitizeContext(analysisContext, 2000),
                 sanitizeContext(roadmapContext, 3000),
+                sanitizeContext(journeyContext, 1500),
                 sanitizeContext(retrievedKnowledge, 3000));
         
         List<Map<String, String>> messages = new ArrayList<>();

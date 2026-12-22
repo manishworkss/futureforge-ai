@@ -59,6 +59,15 @@ brevo:
 app:
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:3000/oauth2/redirect}
+  journey:
+    initial-beginner-max: 10
+    initial-intermediate-max: 20
+    step-pass-threshold: 95
+    final-pass-threshold: 85
+    final-beginner-max-attempts: 3
+    final-intermediate-max-attempts: 3
+    final-advanced-max-attempts: 2
+    public-verify-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:3000}
 
 # JWT Configuration
 jwt:

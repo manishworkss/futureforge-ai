@@ -13,6 +13,11 @@ import {
   type ProfileCalibrationStatus,
 } from '@/lib/profileCalibration'
 import { ProfileLockGate } from '@/components/shared/ProfileLockGate'
+import {
+  JOURNEY_UPDATED_EVENT,
+  journeyApi,
+  type JourneyStatus,
+} from '@/lib/journeyApi'
 
 function computeInitials(fullName?: string): string {
   if (!fullName || !fullName.trim()) return 'FF';
@@ -28,6 +33,7 @@ export const AppLayout = () => {
   const [userName, setUserName] = useState('');
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [calibration, setCalibration] = useState<ProfileCalibrationStatus>(() => getProfileCalibration(null));
+  const [journeyStatus, setJourneyStatus] = useState<JourneyStatus | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
@@ -38,6 +44,7 @@ export const AppLayout = () => {
       const res = await api.get('/api/profile');
       const data = res.data?.data ?? res.data;
       setCalibration(getProfileCalibration(data));
+      journeyApi.getStatus().then(setJourneyStatus).catch(() => {});
     } catch {
       setCalibration(getProfileCalibration(null));
     } finally {
@@ -75,26 +82,47 @@ export const AppLayout = () => {
     const onProfileUpdated = () => {
       loadCalibration();
     };
+    const onJourneyUpdated = () => {
+      journeyApi.getStatus().then(setJourneyStatus).catch(() => {});
+    };
     window.addEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+    window.addEventListener(JOURNEY_UPDATED_EVENT, onJourneyUpdated);
 
     return () => {
       cancelled = true;
       window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+      window.removeEventListener(JOURNEY_UPDATED_EVENT, onJourneyUpdated);
     };
   }, [navigate, loadCalibration]);
 
   const isAlwaysUnlocked =
     location.pathname.startsWith('/profile') || location.pathname.startsWith('/chat');
 
-  const routeLabel = location.pathname.startsWith('/domains')
-    ? '02 · Domain Matching'
-    : location.pathname.startsWith('/analysis')
-      ? '03 · Career Analysis'
-      : location.pathname.startsWith('/roadmap/assessment')
-        ? '04 · Diagnostic Test'
-        : location.pathname.startsWith('/roadmap')
-          ? '05 · Roadmap'
-          : 'Dashboard';
+  const routeLabel = location.pathname.startsWith('/journey/initial-assessment')
+    ? '02 · Initial Assessment'
+    : location.pathname.startsWith('/journey/domains')
+      ? '03 · Domain Selection'
+      : location.pathname.startsWith('/journey/roadmap')
+        ? '04 · Personalized Roadmap'
+        : location.pathname.startsWith('/journey/learn')
+          ? '05 · Learning Workspace'
+          : location.pathname.startsWith('/journey/assessments')
+            ? '06 · Assessments'
+            : location.pathname.startsWith('/journey/final-certification')
+              ? '07 · Final Certification'
+              : location.pathname.startsWith('/journey/skill-report')
+                ? '08 · Skill Report'
+                : location.pathname.startsWith('/journey/opportunities')
+                  ? '09 · Career Opportunities'
+                  : location.pathname.startsWith('/domains')
+                    ? 'Domain Matching'
+                    : location.pathname.startsWith('/analysis')
+                      ? 'Career Analysis'
+                      : location.pathname.startsWith('/roadmap/assessment')
+                        ? 'Diagnostic Test'
+                        : location.pathname.startsWith('/roadmap')
+                          ? 'Roadmap'
+                          : 'Dashboard';
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,7 +136,11 @@ export const AppLayout = () => {
       <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] rounded-full bg-cyan-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none z-0"></div>
       <div className="absolute bottom-[-10%] left-[-5%] w-[40%] h-[40%] rounded-full bg-teal-400/20 blur-[120px] mix-blend-multiply animate-pulse duration-10000 pointer-events-none z-0" style={{ animationDelay: '2s' }}></div>
 
-      <Sidebar className="hidden md:flex" isProfileCalibrated={isProfileLoading || calibration.isCalibrated} />
+      <Sidebar
+        className="hidden md:flex"
+        isProfileCalibrated={isProfileLoading || calibration.isCalibrated}
+        journeyStatus={journeyStatus}
+      />
 
       <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-0 bg-transparent h-full">
         <header className="relative z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl px-3 sm:px-6 lg:px-8 shadow-sm">
@@ -123,6 +155,7 @@ export const AppLayout = () => {
                   <Sidebar
                     className="w-full h-full border-r-0"
                     isProfileCalibrated={isProfileLoading || calibration.isCalibrated}
+                    journeyStatus={journeyStatus}
                     onNavigate={() => setIsMobileMenuOpen(false)}
                   />
                 </SheetContent>
@@ -179,9 +212,9 @@ export const AppLayout = () => {
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-white/95 backdrop-blur-xl border-t border-slate-200 py-2 px-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
           {[
             { name: 'Profile', href: '/profile', icon: User, alwaysUnlocked: true },
-            { name: 'Domains', href: '/domains', icon: Sparkles, alwaysUnlocked: false },
-            { name: 'Analysis', href: '/analysis', icon: Compass, alwaysUnlocked: false },
-            { name: 'Roadmap', href: '/roadmap', icon: Target, alwaysUnlocked: false },
+            { name: 'Domains', href: '/journey/domains', icon: Sparkles, alwaysUnlocked: false },
+            { name: 'Roadmap', href: '/journey/roadmap', icon: Compass, alwaysUnlocked: false },
+            { name: 'Learn', href: '/journey/learn', icon: Target, alwaysUnlocked: false },
             { name: 'Mentor', href: '/chat', icon: MessageSquare, alwaysUnlocked: true },
           ].map((item) => {
             const Icon = item.icon;

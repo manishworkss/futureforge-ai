@@ -16,6 +16,10 @@ import {
   Globe,
   Users,
   X,
+  Award,
+  CheckCircle2,
+  ExternalLink,
+  Send,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -28,7 +32,30 @@ import recruiterApi, {
   getRecruiterAccessToken,
 } from '@/lib/recruiterApi'
 
-type Tab = 'overview' | 'company' | 'jobs' | 'interviews';
+type Tab = 'overview' | 'company' | 'jobs' | 'verified' | 'interviews';
+
+interface VerifiedCandidate {
+  matchId: number;
+  studentName: string;
+  studentEmail: string;
+  domainName: string;
+  certificationTitle: string;
+  achievementLevel: string;
+  certificateCode: string;
+  verificationUrl: string;
+  issuedAt: string;
+  matchScore: number;
+  status: string;
+  matchedSkills: string[];
+  competencies: string[];
+  finalExamScores: Record<string, number>;
+  initialLevel?: string;
+  initialScore?: string;
+  averageStepScorePct?: number;
+  completedMilestones?: number;
+  summary?: string;
+  jobReadiness?: string;
+}
 
 interface RecruiterProfile {
   companyName: string;
@@ -97,6 +124,15 @@ export const RecruiterPortal = () => {
   const [isPostingJob, setIsPostingJob] = useState(false);
 
   const [interviews, setInterviews] = useState<RecruiterInterview[]>([]);
+  const [verifiedCandidates, setVerifiedCandidates] = useState<VerifiedCandidate[]>([]);
+  const [invitingMatchId, setInvitingMatchId] = useState<number | null>(null);
+  const [candidateInviteForm, setCandidateInviteForm] = useState({
+    roleTitle: '',
+    scheduledAt: '',
+    interviewMode: 'Technical Video Interview',
+    message: '',
+  });
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
   const [interviewForm, setInterviewForm] = useState({
     candidateName: '',
     candidateEmail: '',
@@ -110,11 +146,12 @@ export const RecruiterPortal = () => {
   const loadAll = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [meRes, profileRes, jobsRes, intRes] = await Promise.all([
+      const [meRes, profileRes, jobsRes, intRes, candRes] = await Promise.all([
         recruiterApi.get('/api/auth/me'),
         recruiterApi.get('/api/recruiter/profile'),
         recruiterApi.get('/api/recruiter/jobs'),
         recruiterApi.get('/api/recruiter/interviews'),
+        recruiterApi.get('/api/recruiter/verified-candidates').catch(() => ({ data: { data: [] } })),
       ]);
 
       const me = meRes.data?.data;
@@ -141,6 +178,7 @@ export const RecruiterPortal = () => {
 
       setJobs(jobsRes.data?.data || []);
       setInterviews(intRes.data?.data || []);
+      setVerifiedCandidates(candRes.data?.data || []);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Failed to load recruiter workspace'));
     } finally {
@@ -252,10 +290,41 @@ export const RecruiterPortal = () => {
     }
   };
 
+  const handleShortlist = async (matchId: number) => {
+    try {
+      await recruiterApi.post(`/api/recruiter/verified-candidates/${matchId}/shortlist`);
+      setVerifiedCandidates((prev) =>
+        prev.map((c) => (c.matchId === matchId ? { ...c, status: 'SHORTLISTED' } : c))
+      );
+      toast.success('Candidate shortlisted.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to shortlist candidate'));
+    }
+  };
+
+  const handleSendCandidateInvite = async (e: React.FormEvent, matchId: number) => {
+    e.preventDefault();
+    setIsSendingInvite(true);
+    try {
+      await recruiterApi.post(`/api/recruiter/verified-candidates/${matchId}/invite`, candidateInviteForm);
+      setVerifiedCandidates((prev) =>
+        prev.map((c) => (c.matchId === matchId ? { ...c, status: 'INTERVIEW_SENT' } : c))
+      );
+      setInvitingMatchId(null);
+      setCandidateInviteForm({ roleTitle: '', scheduledAt: '', interviewMode: 'Technical Video Interview', message: '' });
+      toast.success('Interview invitation sent to student workspace.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to send invitation'));
+    } finally {
+      setIsSendingInvite(false);
+    }
+  };
+
   const navItems: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'company', label: 'Company Profile', icon: Building2 },
     { id: 'jobs', label: 'Open Roles', icon: Briefcase },
+    { id: 'verified', label: 'Verified Candidates', icon: Award },
     { id: 'interviews', label: 'Interviews', icon: CalendarClock },
   ];
 
@@ -373,7 +442,7 @@ export const RecruiterPortal = () => {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="rounded-xl border border-slate-200 bg-white p-5">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Company Profile</p>
                       <p className="text-2xl font-extrabold text-slate-900 mt-2">
@@ -388,6 +457,13 @@ export const RecruiterPortal = () => {
                       <p className="text-2xl font-extrabold text-cyan-700 mt-2 tabular-nums">{jobs.length}</p>
                       <button type="button" onClick={() => setTab('jobs')} className="text-xs font-semibold text-cyan-700 hover:underline mt-2">
                         Manage Roles →
+                      </button>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Verified Matches</p>
+                      <p className="text-2xl font-extrabold text-teal-700 mt-2 tabular-nums">{verifiedCandidates.length}</p>
+                      <button type="button" onClick={() => setTab('verified')} className="text-xs font-semibold text-cyan-700 hover:underline mt-2">
+                        Review Candidates →
                       </button>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -601,6 +677,130 @@ export const RecruiterPortal = () => {
                       ))
                     )}
                   </div>
+                </>
+              )}
+
+              {tab === 'verified' && (
+                <>
+                  <div>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Verified Certified Candidates</h1>
+                    <p className="text-sm text-slate-600 mt-0.5">
+                      Displays only certified students who explicitly opted in to share their verified certificate and skill report.
+                    </p>
+                  </div>
+
+                  {verifiedCandidates.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+                      No consented certified candidates match your hiring domains yet. Update your Company Profile hiring domains to improve matching.
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {verifiedCandidates.map((c) => (
+                        <div key={c.matchId} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-lg font-bold text-slate-900">{c.studentName}</h3>
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                                  {c.achievementLevel}
+                                </span>
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
+                                  {c.matchScore}% Match
+                                </span>
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  {c.status}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500">
+                                {c.studentEmail} · {c.domainName} · Cert ID: <span className="font-mono">{c.certificateCode}</span>
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2 shrink-0">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(c.verificationUrl || `/verify/${c.certificateCode}`, '_blank')}
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" /> Verify Cert
+                              </Button>
+                              {c.status === 'MATCHED' && (
+                                <Button variant="outline" size="sm" onClick={() => handleShortlist(c.matchId)}>
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Shortlist
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                onClick={() => {
+                                  setInvitingMatchId(invitingMatchId === c.matchId ? null : c.matchId);
+                                  setCandidateInviteForm((prev) => ({ ...prev, roleTitle: prev.roleTitle || c.domainName }));
+                                }}
+                              >
+                                <Send className="h-3.5 w-3.5" /> Invite to Interview
+                              </Button>
+                            </div>
+                          </div>
+
+                          {c.summary && (
+                            <p className="text-xs text-slate-700 bg-slate-50 border border-slate-100 rounded-lg p-3 leading-relaxed">
+                              {c.summary}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                            {c.initialScore && <span>Baseline: <strong>{c.initialScore}</strong> ({c.initialLevel})</span>}
+                            {typeof c.averageStepScorePct === 'number' && <span>Avg Milestone: <strong>{c.averageStepScorePct}%</strong></span>}
+                            {Object.entries(c.finalExamScores || {}).map(([tier, sc]) => (
+                              <span key={tier}>{tier}: <strong>{sc}%</strong></span>
+                            ))}
+                          </div>
+
+                          {invitingMatchId === c.matchId && (
+                            <form
+                              onSubmit={(e) => handleSendCandidateInvite(e, c.matchId)}
+                              className="rounded-lg border border-cyan-200 bg-cyan-50/50 p-4 space-y-3"
+                            >
+                              <p className="text-xs font-bold uppercase tracking-wider text-cyan-800">Send Interview Invitation</p>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <Input
+                                  required
+                                  placeholder="Role Title"
+                                  value={candidateInviteForm.roleTitle}
+                                  onChange={(e) => setCandidateInviteForm({ ...candidateInviteForm, roleTitle: e.target.value })}
+                                />
+                                <Input
+                                  required
+                                  type="datetime-local"
+                                  value={candidateInviteForm.scheduledAt}
+                                  onChange={(e) => setCandidateInviteForm({ ...candidateInviteForm, scheduledAt: e.target.value })}
+                                />
+                                <Input
+                                  required
+                                  placeholder="Interview Mode"
+                                  value={candidateInviteForm.interviewMode}
+                                  onChange={(e) => setCandidateInviteForm({ ...candidateInviteForm, interviewMode: e.target.value })}
+                                />
+                              </div>
+                              <Textarea
+                                placeholder="Optional message to candidate..."
+                                value={candidateInviteForm.message}
+                                onChange={(e) => setCandidateInviteForm({ ...candidateInviteForm, message: e.target.value })}
+                                className="min-h-[60px] bg-white"
+                              />
+                              <div className="flex justify-end gap-2">
+                                <Button type="button" variant="outline" size="sm" onClick={() => setInvitingMatchId(null)}>
+                                  Cancel
+                                </Button>
+                                <Button type="submit" size="sm" disabled={isSendingInvite}>
+                                  {isSendingInvite ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                                  Send Invite
+                                </Button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
 
