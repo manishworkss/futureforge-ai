@@ -1,0 +1,78 @@
+{
+  "total_unique": 282,
+  "seed": 42,
+  "ratios": {
+    "train": 0.8,
+    "val": 0.1,
+    "test": 0.1
+  },
+  "splits": {
+    "train": {
+      "count": 224,
+      "categories": {
+        "ai_ml_rag": 17,
+        "cs_backend_db": 72,
+        "exam_integrity": 7,
+        "frontend_cloud_sec": 44,
+        "nontech_business": 25,
+        "pedagogy_career": 20,
+        "platform_policy": 23,
+        "safety_refusal": 16
+      }
+    },
+    "val": {
+      "count": 29,
+      "categories": {
+        "ai_ml_rag": 2,
+        "cs_backend_db": 9,
+        "exam_integrity": 1,
+        "frontend_cloud_sec": 6,
+        "nontech_business": 3,
+        "pedagogy_career": 3,
+        "platform_policy": 3,
+        "safety_refusal": 2
+      }
+    },
+    "test": {
+      "count": 29,
+      "categories": {
+        "ai_ml_rag": 2,
+        "cs_backend_db": 9,
+        "exam_integrity": 1,
+        "frontend_cloud_sec": 6,
+        "nontech_business": 3,
+        "pedagogy_career": 3,
+        "platform_policy": 3,
+        "safety_refusal": 2
+      }
+    }
+  },
+  "tokens_approx": {
+    "min": 75,
+    "avg": 132,
+    "max": 190
+  },
+  "sources_added": {
+    "futureforge_finetune_dataset.jsonl": 102,
+    "01_cs_fundamentals_os_networks.jsonl": 16,
+    "02_dsa_problem_solving.jsonl": 16,
+    "03_java_spring_boot_backend.jsonl": 16,
+    "04_databases_sql_system_design.jsonl": 16,
+    "05_frontend_react_typescript.jsonl": 14,
+    "06_cloud_devops_linux_git.jsonl": 14,
+    "07_python_ai_ml_rag.jsonl": 16,
+    "08_cybersecurity_testing_craft.jsonl": 12,
+    "09_nontech_product_ux_marketing_biz.jsonl": 16,
+    "10_educational_pedagogy_study_skills.jsonl": 18,
+    "11_exam_integrity_and_boundary_safety.jsonl": 16,
+    "12_platform_policy_and_rag_grounding.jsonl": 10
+  },
+  "near_duplicate_pairs_ge_0_80": [],
+  "sha256": {
+    "train.jsonl": "3ef1a1e7005109daf8fe00d985392af6b5bdf49e875444c7579e0f10d685a956",
+    "val.jsonl": "a27ee1597b4e8fd324df7bb65752c4ef7fb8117ed97cb7bbc5fa690ece6bcd82",
+    "valid.jsonl": "a27ee1597b4e8fd324df7bb65752c4ef7fb8117ed97cb7bbc5fa690ece6bcd82",
+    "test.jsonl": "910ae4ee0db2ccdbc3e04f226c6ae7b1804de8c3d583ffcd7b6d492cabc99a4a",
+    "canonical": "28e62ed71e91050455a40359d12cf4bd5f686d9b2d361bc0c8f41cae5ebc8753"
+  }
+}
