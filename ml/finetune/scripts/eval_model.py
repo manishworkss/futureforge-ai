@@ -5,7 +5,7 @@ Usage:
   EVAL_BASE_URL=http://127.0.0.1:8090/v1/chat/completions \
   EVAL_API_KEY=mlx-local \
   EVAL_MODEL=default_model \
-  python3 ml/finetune/eval_model.py
+  python3 ml/finetune/scripts/eval_model.py
 """
 
 from __future__ import annotations
