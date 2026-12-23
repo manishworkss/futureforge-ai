@@ -30,7 +30,7 @@
 
 - **Students** calibrate their profile (or auto-fill from a PDF resume), complete a one-time 30-mark diagnostic baseline, select a recommended or custom career domain, progress through sequentially locked milestones requiring **95%+ mastery**, earn an **HMAC-SHA256 signed certificate** with an offline SVG QR code, and opt in to share verified evidence with employers.
 - **Recruiters** operate inside a completely isolated **Recruiter Portal** (`Role.RECRUITER`, separate session tokens and `recruiter_*` tables) where only certified students who explicitly grant `shareWithHr` consent are visible.
-- **FutureForge AI Mentor** combines **19 curated RAG knowledge chunks** with IDF-weighted scoring, strict off-topic refusal guardrails, live per-student journey context, and `ACTIVE_EXAM_ALERT` anti-cheat protection—compatible with **Groq Cloud** or a **locally fine-tuned Apple M4 MLX / Ollama model**.
+- **FutureForge AI Mentor** combines **25 curated RAG knowledge chunks** with IDF-weighted scoring, strict off-topic refusal guardrails, adaptive educational coaching (`v2.3-edu`), live per-student journey context, and `ACTIVE_EXAM_ALERT` anti-cheat protection—compatible with **Groq Cloud** or a **locally fine-tuned Apple M4 MLX / Ollama model**.
 
 ### Key Highlights
 
@@ -84,7 +84,7 @@ graph TD
     Student -->|"OAuth2 SSO"| Google["Google OAuth2"]
 
     API -->|"JPA / HikariCP / Flyway V1-V5"| DB[("MySQL 8.0 / H2 Tests")]
-    API -->|"19 JSON Chunks + IDF Scoring"| RAG["KnowledgeRetrievalService"]
+    API -->|"25 JSON Chunks + IDF Scoring"| RAG["KnowledgeRetrievalService"]
     API -->|"OpenAI-Compatible Chat API"| LLM["Groq Cloud or Local MLX / Ollama"]
     API -->|"HTTPS / SMTP"| Mail["Brevo API / Gmail SMTP"]
     API -->|"iText 8.0.5 + PDFBox 3"| PDF["Resume Parse & Certificate PDF"]
@@ -96,7 +96,7 @@ graph TD
 | :--- | :--- |
 | **Frontend (`futureforge-ui`)** | React 19, TypeScript 6, Vite 8, Tailwind CSS 3.4, Framer Motion, `@base-ui/react`, Axios (single-flight refresh), Lucide Icons, Vitest + React Testing Library |
 | **Backend (`futureforge-ai`)** | Java 17, Spring Boot 3.3.5, Spring Security, Spring Data JPA, WebFlux `WebClient`, `jjwt` 0.12.6, Flyway, Lombok, Springdoc OpenAPI |
-| **AI & Document Engine** | Groq Cloud (`openai/gpt-oss-120b`), 19-chunk JSON RAG + IDF ranking, 102-example SFT JSONL, Apple Silicon MLX LoRA / Unsloth, Apache PDFBox 3.0.1, iText 8.0.5 |
+| **AI & Document Engine** | Groq Cloud (`openai/gpt-oss-120b`), 25-chunk JSON RAG + IDF ranking, 282-example educational SFT JSONL, Apple Silicon MLX LoRA / Unsloth, Apache PDFBox 3.0.1, iText 8.0.5 |
 | **Data & Infrastructure** | MySQL 8.0, H2 (`MODE=MySQL` test profile), Docker Compose, multi-stage Dockerfiles, Nginx, GitHub Actions CI |
 
 ---
@@ -149,20 +149,25 @@ Validated automatically by `FlywaySchemaValidationTest` (`ddl-auto: validate` on
 FutureForge AI uses a **two-layer AI design**:
 
 1. **Live Grounding (`KnowledgeRetrievalService` + `CuratedCurriculumCatalog`)**
-   - Loads **19 curated chunks** from [futureforge_knowledge_base.json](futureforge-ai/src/main/resources/rag/futureforge_knowledge_base.json) covering all 9 journey stages, policies, **6 technical tracks** (Backend/Distributed, Cloud/K8s, AI/ML/RAG, Full-Stack TS/React, Data Engineering, AppSec), and **4 non-technical tracks** (Product Management, UI/UX Design, Digital Marketing/SEO, Business Analysis & Finance).
-   - Ranks via **IDF-weighted lexical scoring + synonym expansion**, injects each student's own artifacts into a fresh per-request list, and blocks off-topic political/sports/celebrity/trivia queries before hitting the LLM.
+   - Loads **25 curated chunks** from [futureforge_knowledge_base.json](futureforge-ai/src/main/resources/rag/futureforge_knowledge_base.json) covering all 9 journey stages, policies, **6 technical tracks** (Backend/Distributed, Cloud/K8s, AI/ML/RAG, Full-Stack TS/React, Data Engineering, AppSec), **4 non-technical tracks** (Product Management, UI/UX Design, Digital Marketing/SEO, Business Analysis & Finance), plus **6 educational modules** (CS Fundamentals, DSA Patterns, System Design, Active Recall/Feynman Pedagogy, Debugging/Testing, and Capstone/Final Exam Prep).
+   - Ranks via **IDF-weighted lexical scoring + synonym expansion**, injects each student's own artifacts into a fresh per-request list, strips XML tag breakout attempts (`student_journey_context`, `retrieved_knowledge_context`), and blocks off-topic political/sports/celebrity/trivia queries before hitting the LLM.
    - Update knowledge by editing the JSON file and restarting—no Java changes needed.
 
 2. **Weight Fine-Tuning Pipeline ([`ml/finetune/`](ml/finetune/README.md))**
-   - **Dataset**: [futureforge_finetune_dataset.jsonl](futureforge-ai/src/main/resources/rag/futureforge_finetune_dataset.jsonl) — `102` validated, deduplicated, secret-free SFT chat examples (`87` train / `15` val).
-   - **Local Apple M4 Benchmark (`mlx-lm`, `Qwen2.5-3B-Instruct-4bit`, LoRA rank 8, `6.65M` trainable params)**:
-     - `260`-iter run (`lr=1e-4`): overfit (`val 2.451 → 3.777`, leaked memorized answer under `ACTIVE_EXAM_ALERT`).
-     - **`55`-iter run (`lr=5e-5`, selected)**: clean generalization (`val 4.160 → 2.313` at `iter 45`); passed off-topic refusal, `ACTIVE_EXAM_ALERT` anti-cheat, RAG-grounded `95%` policy, and JSON-mode probe over `http://127.0.0.1:8090/v1/chat/completions`.
-   - **Cloud/GPU Alternatives**: Ready-to-run [futureforge_lora_free_gpu.ipynb](ml/finetune/futureforge_lora_free_gpu.ipynb) (Colab/Kaggle, `Transformers 5.x` compatible), [train_lora_unsloth.py](ml/finetune/train_lora_unsloth.py), [submit_together_job.py](ml/finetune/submit_together_job.py) (`--dry-run` default), and [Modelfile.futureforge](ml/finetune/Modelfile.futureforge).
+   - **Dataset**: [futureforge_finetune_dataset.jsonl](futureforge-ai/src/main/resources/rag/futureforge_finetune_dataset.jsonl) — `282` validated, deduplicated, secret-free educational SFT examples (`102` seed + `180` across `12` modular `ml/finetune/data/raw/*.jsonl` files), stratified **`224` train / `29` val / `29` test** (`0` near-duplicate pairs `>= 0.80` Jaccard).
+   - **Leak-Free Apple M4 MLX Benchmark** (`Qwen2.5-3B-Instruct-4bit`, rank 8, `18` test rows unseen by every adapter):
+     - Base (no adapter): loss `4.078` (`ppl 59.035`).
+     - **`v1` (`55` iters, safety-first default)**: loss `2.990` (`ppl 19.894`), **`12 / 14`** golden checks (passes politics refusal, direct anti-cheat, consent & pedagogy).
+     - `v2-105` (`105` iters, `224` rows): **best educational loss `2.524` (`ppl 12.483`, `-37%` vs `v1`)**, `9 / 14` ungrounded golden checks.
+     - `v2.1-balanced` (upsampled stage-2 polish): loss `2.742` (`ppl 15.517`), `11 / 14` golden checks.
+   - **Cloud/GPU Alternatives**: [futureforge_lora_free_gpu.ipynb](ml/finetune/notebooks/futureforge_lora_free_gpu.ipynb), [train_lora_unsloth.py](ml/finetune/scripts/train_lora_unsloth.py), [submit_together_job.py](ml/finetune/scripts/submit_together_job.py) (`--dry-run` default), and [Modelfile.futureforge](ml/finetune/configs/Modelfile.futureforge).
 
 ```bash
-# Start local fine-tuned MLX server on Apple Silicon
-./ml/finetune/start_local_model.sh
+# Start local fine-tuned MLX server on Apple Silicon (v1 safety-first default)
+./ml/finetune/scripts/start_local_model.sh
+
+# Switch adapter optionally
+ADAPTER_NAME=futureforge-mentor-mlx-edu-v2-best ./ml/finetune/scripts/start_local_model.sh
 ```
 
 > **Tip (`mlx_lm.server`):** Always pass `GROQ_MODEL=default_model` so `mlx_lm.server` serves your loaded LoRA adapter rather than reloading base weights. Keep Groq (`120B`) for large 15-MCQ / multi-step JSON generation when online.
@@ -194,6 +199,8 @@ Projectfuture/
 ├── .github/workflows/ci.yml           # Backend + Frontend CI checks
 ├── .gitignore                         # Excludes .env, *-local.yml, .venv*, adapters, *.safetensors, *.gguf
 ├── docker-compose.yml                 # MySQL 8 + Backend + Frontend stack
+├── docs/
+│   └── ENTERPRISE_ARCHITECTURE_PLAN.md
 ├── assets/showcase/                   # Application screenshots
 ├── futureforge-ai/                    # Spring Boot 3.3.5 REST API (Java 17)
 │   ├── Dockerfile & .env.example
@@ -211,7 +218,7 @@ Projectfuture/
 │       ├── main/resources/
 │       │   ├── application*.yml       # Local & prod profiles
 │       │   ├── db/migration/          # Flyway V1..V5
-│       │   └── rag/                   # 19-chunk JSON corpus + 102-example JSONL dataset
+│       │   └── rag/                   # 25-chunk JSON corpus + 282-example JSONL dataset
 │       └── test/                      # Security, isolation, audit, Flyway & RAG eval tests
 ├── futureforge-ui/                    # React 19 + TypeScript + Vite SPA (:3000)
 │   ├── Dockerfile, nginx.conf, .env.example, vite.config.ts
@@ -219,7 +226,12 @@ Projectfuture/
 │       ├── components/                # layout/, shared/ (QrCodeSvg, JourneyStatusBadge, ProfileLockGate), ui/
 │       ├── lib/                       # api.ts, recruiterApi.ts, journeyApi.ts, profileCalibration.ts
 │       └── pages/                     # Landing, PortalLanding, Dashboard, Profile, Chat, RecruiterPortal, PublicCertificateVerifyPage, journey/*
-└── ml/finetune/                       # Local MLX, Unsloth/Colab, Together AI, eval & Modelfile pipeline
+└── ml/finetune/                       # Modular ML pipeline
+    ├── configs/                       # Ollama Modelfile template
+    ├── data/{raw,splits}/             # 12 raw educational files + 224/29/29 stratified splits
+    ├── evals/                         # Perplexity benchmarks & 14-check golden results
+    ├── notebooks/                     # Colab / Kaggle Unsloth notebook
+    └── scripts/                       # Validation, split, eval, MLX server & cloud trainers
 ```
 
 ---
@@ -228,7 +240,7 @@ Projectfuture/
 
 ### Option A: Local Development
 
-**Prerequisites:** JDK 17+, Node.js 20+, MySQL 8.0+, and either a Groq API key or the local MLX server (`./ml/finetune/start_local_model.sh`).
+**Prerequisites:** JDK 17+, Node.js 20+, MySQL 8.0+, and either a Groq API key or the local MLX server (`./ml/finetune/scripts/start_local_model.sh`).
 
 ```bash
 # 1. Create local env files (never committed)
@@ -250,8 +262,6 @@ cd futureforge-ui && npm install && npm run dev
 ```bash
 docker compose up --build
 ```
-
-> *Note:* `docker-compose.yml` passes `VITE_API_BASE_URL` as a frontend build arg while [api.ts](futureforge-ui/src/lib/api.ts) reads `VITE_API_URL` (defaulting to `http://localhost:8080`). Align that variable when deploying behind a non-localhost domain.
 
 ### Environment Variables
 
@@ -284,7 +294,7 @@ Latest verified results on `main`:
 | **Frontend Lint** | `cd futureforge-ui && npm run lint` | **0 errors, 0 warnings** |
 | **TypeScript Build Check** | `cd futureforge-ui && npx tsc -b` | **Exit `0`** |
 | **Production Vite Build** | `cd futureforge-ui && npm run build` | **Built cleanly in `1.05s`** |
-| **ML Dataset & Scripts** | `python3 ml/finetune/validate_and_split.py && python3 -m py_compile ml/finetune/*.py` | **102 unique examples · 0 duplicates · 0 secrets** |
+| **ML Dataset & Scripts** | `python3 ml/finetune/scripts/validate_and_split.py && python3 -m py_compile ml/finetune/scripts/*.py` | **282 unique examples · 0 dupes · 0 secrets · `224/29/29` split** |
 
 Key backend test suites include `FlywaySchemaValidationTest`, `RecruiterPortalIsolationTest`, `StudentJourneySecurityTest`, `MultiStudentAuditTest`, `KnowledgeRetrievalEvaluationTest`, `Phase1P0SecurityAndOutageTest`, `Phase2HardeningAndConcurrencyTest`, `OtpLockoutSecurityTest`, and `GroqAiServiceResilienceTest`.
 
