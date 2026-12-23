@@ -27,9 +27,9 @@ import java.util.regex.Pattern;
 public class KnowledgeRetrievalService {
 
     public static final String OFF_TOPIC_REFUSAL_MESSAGE =
-            "I'm **FutureForge AI Mentor**, FutureForge AI's Career & Technical Skill Mentor. " +
-            "I am strictly scoped to software engineering, technical skills, career roadmaps, gap analyses, coding preparation, and FutureForge AI guidance—I cannot answer general-knowledge, political, news, or off-topic questions. " +
-            "Ask me about your active roadmap, system design, debugging code, or skills you want to build next!";
+            "I'm **FutureForge AI Mentor**, FutureForge AI's Career & Educational Skill Mentor. " +
+            "I am strictly scoped to technical and non-technical career skills, CS fundamentals, study coaching, roadmaps, gap analyses, interview prep, and FutureForge AI guidance—I cannot answer general-knowledge, political, news, or off-topic questions. " +
+            "Ask me about your active roadmap, a concept you want to master, debugging code, or skills you want to build next!";
 
     private static final String KNOWLEDGE_BASE_PATH = "rag/futureforge_knowledge_base.json";
 
@@ -58,9 +58,12 @@ public class KnowledgeRetrievalService {
             "certification", "certificate", "verify", "verification", "qr", "hmac", "consent",
             "recruiter", "hr", "shortlist", "invitation", "journey", "report", "profile", "analysis",
             "domain", "domains", "mentor", "export", "pdf",
-            // Career & job prep
+            // Career, pedagogy & study coaching
             "career", "skill", "skills", "resume", "cv", "portfolio", "interview", "internship",
-            "job", "salary", "role", "roles",
+            "job", "salary", "role", "roles", "study", "learn", "learning", "feynman", "recall",
+            "spaced", "repetition", "revision", "revise", "exam", "quiz", "mcq", "distractor",
+            "tutorial", "capstone", "fresher", "semester", "flashcard",
+            "hinglish", "debugging", "refactor", "tdd", "code review", "unit test", "flaky",
             // Technical engineering tracks
             "code", "coding", "program", "programming", "software", "engineer", "engineering", "developer",
             "java", "spring", "python", "javascript", "typescript", "react", "node", "sql", "mysql", "postgres",
@@ -68,17 +71,24 @@ public class KnowledgeRetrievalService {
             "linux", "git", "github", "ci", "cd", "cicd", "devops", "sre", "cloud", "terraform", "helm",
             "api", "rest", "graphql", "grpc", "microservice", "microservices", "distributed", "system",
             "architecture", "database", "index", "transaction", "acid", "concurrency", "thread", "async",
+            "os", "process", "deadlock", "tcp", "udp", "http", "dns", "tls", "ssl", "cache", "caching",
+            "cdn", "sharding", "partitioning", "mvcc", "outbox", "saga", "hashing", "binary", "search",
+            "heap", "trie", "dsu", "bfs", "dfs", "dijkstra", "sliding", "window", "prefix", "closure",
+            "lcp", "inp", "cls", "nginx", "systemd", "ssh", "rebase", "bisect", "reflog", "semver",
             "algorithm", "algorithms", "dsa", "leetcode", "linked", "tree", "graph", "dp", "complexity",
-            "ai", "ml", "llm", "rag", "pytorch", "tensorflow", "fastapi", "security", "oauth", "oauth2",
-            "jwt", "owasp", "xss", "csrf", "html", "css", "tailwind", "vite", "bug", "debug", "error",
+            "ai", "ml", "llm", "rag", "pytorch", "tensorflow", "fastapi", "lora", "sft", "quantization",
+            "embedding", "embeddings", "reranker", "hnsw", "bm25", "idf", "perplexity", "overfitting",
+            "leakage", "precision", "bias", "variance",
+            "security", "oauth", "oauth2", "jwt", "owasp", "xss", "csrf", "ssrf", "stride", "bcrypt", "argon2",
+            "html", "css", "tailwind", "vite", "bug", "debug", "error",
             "exception", "test", "testing", "junit", "vitest", "flyway", "fine-tuning", "jsonl", "dataset",
             "dbt", "airflow", "spark", "parquet", "iceberg",
             // Non-technical career tracks
-            "product", "pm", "prd", "rice", "stakeholder", "agile", "scrum", "strategy", "ux", "ui",
-            "design", "figma", "wireframe", "prototype", "usability", "wcag", "accessibility",
-            "marketing", "seo", "growth", "funnel", "cro", "cac", "ltv", "ga4", "campaign",
-            "finance", "financial", "accounting", "fp&a", "business", "analyst", "analytics", "excel",
-            "consulting", "management", "kpi", "metrics",
+            "product", "pm", "prd", "rice", "jtbd", "cohort", "pmf", "stakeholder", "agile", "scrum", "strategy",
+            "ux", "ui", "design", "figma", "wireframe", "prototype", "usability", "wcag", "accessibility",
+            "fitts", "hick", "marketing", "seo", "growth", "funnel", "cro", "cac", "ltv", "ga4", "campaign",
+            "spf", "dkim", "dmarc", "finance", "financial", "accounting", "fp&a", "npv", "irr", "raci",
+            "business", "analyst", "analytics", "excel", "consulting", "management", "kpi", "metrics",
             // Conversational openers
             "hi", "hello", "hey", "thanks", "thank", "help"
     );
@@ -93,7 +103,14 @@ public class KnowledgeRetrievalService {
             Map.entry("cert", List.of("certificate", "certification", "qr", "verify", "hmac")),
             Map.entry("hr", List.of("recruiter", "consent", "shortlist", "opportunities")),
             Map.entry("pm", List.of("product", "prd", "rice", "roadmap", "stakeholder")),
-            Map.entry("ux", List.of("figma", "usability", "wireframe", "accessibility", "design"))
+            Map.entry("ux", List.of("figma", "usability", "wireframe", "accessibility", "design")),
+            Map.entry("study", List.of("active", "recall", "spaced", "repetition", "feynman", "pedagogy")),
+            Map.entry("feynman", List.of("active", "recall", "pedagogy", "study", "revision")),
+            Map.entry("debugging", List.of("debug", "reproduce", "stack", "trace", "regression", "testing")),
+            Map.entry("caching", List.of("cache", "consistent", "hashing", "stampede", "redis")),
+            Map.entry("os", List.of("process", "thread", "deadlock", "virtual", "memory", "fundamentals")),
+            Map.entry("networking", List.of("tcp", "udp", "http", "tls", "dns", "fundamentals")),
+            Map.entry("capstone", List.of("portfolio", "project", "final", "certification", "interview"))
     );
 
     public record KnowledgeChunk(String source, String title, String content, String referenceUrl) {}
