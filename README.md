@@ -1,18 +1,24 @@
 <div align="center">
 
-<img src="futureforge-ui/public/logo-brand.png" alt="FutureForge AI" height="72" />
+<img src="futureforge-ui/public/logo-brand.png" alt="FutureForge AI" height="76" />
 
-### Enterprise AI-Powered Career Development & Mastery Platform
+# FutureForge AI
 
-**End-to-end Student Learning Journey, Isolated Recruiter Portal, domain-scoped RAG (`FutureForge AI Mentor`), and OpenAI-compatible LLM integration (Groq Cloud or locally fine-tuned Apple M4 MLX / Ollama weights).**
+**Enterprise Career Mastery & Talent Verification Platform**
+
+*A full-stack, RBAC-isolated platform combining a strictly gated 9-stage Student Learning Journey, domain-scoped RAG mentorship, server-verified assessments, HMAC-signed QR certification, consent-based HR matching, and local Apple Silicon LoRA fine-tuning.*
 
 [![CI](https://github.com/manishworkss/futureforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/manishworkss/futureforge-ai/actions/workflows/ci.yml)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
-[![Flyway](https://img.shields.io/badge/Flyway-V1--V5-CC0200?style=for-the-badge)](https://flywaydb.org)
-[![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
+[![Java](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com)
+[![Flyway](https://img.shields.io/badge/Flyway-V1--V5-CC0200?style=flat-square)](https://flywaydb.org)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
+[![MLX LoRA](https://img.shields.io/badge/LoRA-MLX_Apple_M4-111827?style=flat-square)](ml/finetune/README.md)
+
+[Overview](#overview) · [Learning Journey](#9-stage-student-learning-journey) · [Architecture](#system-architecture) · [API Surface](#api-surface-overview) · [AI & Fine-Tuning](#ai-grounding-rag--local-fine-tuning) · [Quick Start](#quick-start) · [Verification](#verification--quality-gates)
 
 </div>
 
@@ -20,38 +26,51 @@
 
 ## Overview
 
-**FutureForge AI** replaces static generic course lists with a strictly gated, server-verified **9-Stage Student Learning Journey** supporting both **technical** and **non-technical** career domains:
+**FutureForge AI** replaces static, self-reported learning checklists with verifiable skill progression across both **technical** and **non-technical** career domains.
 
-1. **01 · Profile** — Academic background, career goal, skills, interests, links, or in-memory PDF resume extraction (only `01 · Profile` and **FutureForge AI Mentor** are unlocked until calibrated).
-2. **02 · Initial Assessment** — One-time 30-mark baseline (`5 Beginner × 2`, `5 Intermediate × 2`, `5 Advanced × 2`; bands `0–10` Beginner, `11–20` Intermediate, `21–30` Advanced) with permanent AI diagnostic analysis.
-3. **03 · Domain Selection** — 4 personalized AI recommendations plus a **Custom Domain** analyzer (technical & non-technical tracks).
-4. **04 · Personalized Roadmap** — Dynamic sequential milestones (`Step 1` unlocked; `Step 2+` and Final Certification locked server-side; existing progress cannot be accidentally overwritten).
-5. **05 · Learning Workspace** — Structured sections: Learning Overview, In-Depth Content, Practice & Mini-Projects, server-validated external resources, AI Mentor context link, and mandatory step-wise **95% mastery test** with unlimited unique retries (Jaccard semantic deduplication + escalating difficulty).
-6. **06 · Assessments** — Persistent audit history storing scores, weak areas, AI feedback, questions, submitted answers, and timestamps across sessions.
-7. **07 · Final Certification** — Three mandatory exams (`Beginner`, `Intermediate`, `Advanced`; configurable attempt caps `3 / 3 / 2`) issuing an HMAC-SHA256 signed certificate (`FF-YYYY-XXXXXXXX`), downloadable iText PDF, offline SVG QR code, public `/verify/:certificateCode` registry check, and Add to LinkedIn export.
-8. **08 · Skill Report** — Competency & readiness report strictly backed by real database assessment records.
-9. **09 · Career Opportunities** — Consent-gated HR matching (private by default until explicit `shareWithHr` opt-in), shortlisting, and interview invitations connected to the isolated **Recruiter Portal**.
+- **Students** calibrate their profile (or auto-fill from a PDF resume), complete a one-time 30-mark diagnostic baseline, select a recommended or custom career domain, progress through sequentially locked milestones requiring **95%+ mastery**, earn an **HMAC-SHA256 signed certificate** with an offline SVG QR code, and opt in to share verified evidence with employers.
+- **Recruiters** operate inside a completely isolated **Recruiter Portal** (`Role.RECRUITER`, separate session tokens and `recruiter_*` tables) where only certified students who explicitly grant `shareWithHr` consent are visible.
+- **FutureForge AI Mentor** combines **19 curated RAG knowledge chunks** with IDF-weighted scoring, strict off-topic refusal guardrails, live per-student journey context, and `ACTIVE_EXAM_ALERT` anti-cheat protection—compatible with **Groq Cloud** or a **locally fine-tuned Apple M4 MLX / Ollama model**.
+
+### Key Highlights
+
+| Capability | Implementation |
+| :--- | :--- |
+| **Strict Progressive Locking** | Backend returns HTTP `403` and strips content/URLs for locked milestones |
+| **Non-Repeating Mastery Tests** | Unlimited retries with escalating difficulty and Jaccard semantic deduplication |
+| **Permanent Audit History** | Initial, milestone, and final exam attempts keep scores, questions, submitted answers, AI feedback, and timestamps |
+| **Tamper-Evident Credentials** | Unique `FF-YYYY-XXXXXXXX` code, HMAC-SHA256 signature, iText PDF export, offline SVG QR, public `/verify/:code` endpoint |
+| **Zero-Leak Isolation** | JWT-scoped ownership queries, in-memory PDF resume parsing, fresh per-request RAG context, separate Recruiter RBAC |
+| **Concurrency Safety** | Row-level `PESSIMISTIC_WRITE` locks in short `TransactionTemplate` blocks; external LLM calls run outside DB transactions |
+| **Swappable LLM Backend** | Env-driven `GROQ_API_URL` supports Groq Cloud, Together AI, Ollama, or local `mlx_lm.server` with zero Java edits |
 
 ---
 
-## Application Screenshots
+## 9-Stage Student Learning Journey
 
-> Earlier captures from local development (`futureforge-ui` + `futureforge-ai`).
+```mermaid
+flowchart LR
+    S1["01. Profile"] --> S2["02. Initial Assessment"]
+    S2 --> S3["03. Domain Selection"]
+    S3 --> S4["04. Personalized Roadmap"]
+    S4 --> S5["05. Learning Workspace"]
+    S5 -->|"95%+ Mastery"| S6["06. Assessments"]
+    S6 --> S7["07. Final Certification"]
+    S7 --> S8["08. Skill Report"]
+    S8 -->|"Opt-In Consent"| S9["09. Career Opportunities"]
+```
 
-| Landing & Interactive Command Center | Authentication & Google OAuth2 SSO |
-| :---: | :---: |
-| ![Landing Page](assets/showcase/landing.png) | ![Login & SSO](assets/showcase/auth.png) |
-| **Responsive Landing Hero & Portal Entry** | **JWT Credentials & Google OAuth2 Single Sign-On** |
-
-| Career Dashboard & AI Telemetry | Student Profile & PDF Resume Parser |
-| :---: | :---: |
-| ![Dashboard](assets/showcase/dashboard.png) | ![Profile](assets/showcase/profile.png) |
-| **Profile Progress, Journey Status & Mentor Feed** | **Boxed Profile Editor & Resume Auto-Fill** |
-
-| Dynamic Milestone Roadmap | FutureForge AI Mentor |
-| :---: | :---: |
-| ![Roadmap](assets/showcase/roadmap.png) | ![FutureForge AI Mentor](assets/showcase/chat.png) |
-| **Sequential Mastery Curriculum & Tracking** | **Context-Aware, RAG-Grounded Guidance** |
+| Stage | Route | Gate & Policy |
+| :--- | :--- | :--- |
+| **01 · Profile** | `/profile` | Always unlocked (with **FutureForge AI Mentor**). Requires education, career goal, skills, and interests to unlock downstream stages. Supports in-memory PDF resume parsing (5 MB max, `%PDF-` magic-byte check). |
+| **02 · Initial Assessment** | `/journey/initial-assessment` | One-time 30-mark baseline: 5 Beginner (10), 5 Intermediate (10), 5 Advanced (10). Bands: `0–10` Beginner, `11–20` Intermediate, `21–30` Advanced. |
+| **03 · Domain Selection** | `/journey/domains` | Generates 4 tailored domain matches plus a **Custom Domain** analyzer (technical & non-technical). Blocks accidental overwrite once progress or certification exists. |
+| **04 · Personalized Roadmap** | `/journey/roadmap` | Only Step 1 starts unlocked. Subsequent milestones show title, lock state, and unlock criteria—never locked content or URLs. |
+| **05 · Learning Workspace** | `/journey/learn` | Sections A–E (Overview, Core Content, Practice/Projects, validated external URLs, AI Mentor link) + mandatory **95%** mastery test. Completed milestones never downgrade on revision retries. |
+| **06 · Assessments** | `/journey/assessments` | Unified server-persisted history across initial, milestone, and final exam attempts (scores, weak areas, AI feedback, questions, submitted answers, timestamps). |
+| **07 · Final Certification** | `/journey/final-certification` | Three mandatory tiers (`BEGINNER`, `INTERMEDIATE`, `ADVANCED`; default caps `3 / 3 / 2`, threshold `85%`). Auto-issues PDF + QR certificate on passing all three. |
+| **08 · Skill Report** | `/journey/skill-report` | Performance summary and job-readiness analysis backed strictly by persisted database records. |
+| **09 · Career Opportunities** | `/journey/opportunities` | Private by default. Explicit `shareWithHr` opt-in unlocks matching with registered HR partners and surfaces live shortlist/interview invitations. |
 
 ---
 
@@ -59,37 +78,112 @@
 
 ```mermaid
 graph TD
-    Student["Student Browser (React 19 + Vite :3000)"] -->|"REST + Bearer JWT"| API["Spring Boot 3.3.5 API (:8080)"]
-    Recruiter["Recruiter Browser (/recruiter)"] -->|"Isolated recruiterAccessToken"| API
-    Public["Public Verifier (/verify/:code)"] -->|"GET /api/public/certificates/:code"| API
-    Student -->|"OAuth2 Redirect"| Google["Google OAuth2 Provider"]
+    Student["Student Client: React 19 + Vite :3000"] -->|"REST + Bearer JWT"| API["Spring Boot 3.3.5 API :8080"]
+    Recruiter["Recruiter Client: /recruiter"] -->|"Isolated recruiterAccessToken"| API
+    Public["Public Verifier: /verify/:code"] -->|"Public Read-Only API"| API
+    Student -->|"OAuth2 SSO"| Google["Google OAuth2"]
 
-    API -->|"Spring Data JPA / HikariCP / Flyway V1-V5"| DB[("MySQL 8.0 / H2 Test DB")]
-    API -->|"RAG Corpus: 19 JSON Chunks + IDF Scoring"| RAG["KnowledgeRetrievalService"]
-    API -->|"OpenAI-Compatible Chat Completions"| LLM["Groq Cloud or Local MLX / Ollama"]
-    API -->|"HTTPS Port 443 / SMTP Port 587"| Mail["Brevo HTTP API / Gmail SMTP"]
-    API -->|"iText 8.0.5 + PDFBox 3"| PDF["In-Memory Resume Parse & Certificate/Report PDF"]
+    API -->|"JPA / HikariCP / Flyway V1-V5"| DB[("MySQL 8.0 / H2 Tests")]
+    API -->|"19 JSON Chunks + IDF Scoring"| RAG["KnowledgeRetrievalService"]
+    API -->|"OpenAI-Compatible Chat API"| LLM["Groq Cloud or Local MLX / Ollama"]
+    API -->|"HTTPS / SMTP"| Mail["Brevo API / Gmail SMTP"]
+    API -->|"iText 8.0.5 + PDFBox 3"| PDF["Resume Parse & Certificate PDF"]
 ```
 
-### Tech Stack
+### Technology Stack
 
-| Layer | Technologies | Responsibilities |
-| :--- | :--- | :--- |
-| **Frontend (`futureforge-ui`)** | React 19, TypeScript 6, Vite 8, Tailwind CSS 3.4, Framer Motion, `@base-ui/react`, Axios, Lucide, Vitest | Landing, Student & Recruiter portals, 9-stage Learning Journey UI, offline SVG QR generator, public certificate verification |
-| **Backend (`futureforge-ai`)** | Java 17, Spring Boot 3.3.5, Spring Security, Spring Data JPA, WebFlux `WebClient`, `jjwt` 0.12.6, Flyway | RBAC & portal isolation, JWT rotation/revocation, pessimistic row locks, RAG guardrails, journey orchestration, PDF rendering |
-| **AI & Fine-Tuning (`ml/finetune`)** | Groq Cloud (`openai/gpt-oss-120b`), 19-chunk JSON RAG + IDF ranking, 102-example SFT JSONL, Apple Silicon MLX LoRA / Colab Unsloth | Domain-scoped mentorship, anti-cheat `ACTIVE_EXAM_ALERT`, structured JSON assessments/roadmaps, local LoRA weight training |
-| **Database & Containers** | MySQL 8.0, H2 (`MODE=MySQL` tests), Flyway `V1`–`V5`, Multi-stage Dockerfiles | 30 JPA repositories across student, recruiter, telemetry, and domain-independent `journey_*` tables |
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend (`futureforge-ui`)** | React 19, TypeScript 6, Vite 8, Tailwind CSS 3.4, Framer Motion, `@base-ui/react`, Axios (single-flight refresh), Lucide Icons, Vitest + React Testing Library |
+| **Backend (`futureforge-ai`)** | Java 17, Spring Boot 3.3.5, Spring Security, Spring Data JPA, WebFlux `WebClient`, `jjwt` 0.12.6, Flyway, Lombok, Springdoc OpenAPI |
+| **AI & Document Engine** | Groq Cloud (`openai/gpt-oss-120b`), 19-chunk JSON RAG + IDF ranking, 102-example SFT JSONL, Apple Silicon MLX LoRA / Unsloth, Apache PDFBox 3.0.1, iText 8.0.5 |
+| **Data & Infrastructure** | MySQL 8.0, H2 (`MODE=MySQL` test profile), Docker Compose, multi-stage Dockerfiles, Nginx, GitHub Actions CI |
 
 ---
 
-## Security, Data Isolation & Persistence
+## Security, Data Isolation & Reliability
 
-- **Strict Cross-Portal RBAC**: `/api/recruiter/**` requires `Role.RECRUITER` with separate `recruiterAccessToken` / `recruiterRefreshToken` browser storage and dedicated `recruiter_*` tables. Student APIs (`/api/profile/**`, `/api/domains/**`, `/api/career/**`, `/api/assessment/**`, `/api/roadmaps/**`, `/api/chat/**`, `/api/export/**`, `/api/journey/**`) require `USER` or `ADMIN`.
-- **Per-Student Ownership Isolation**: All reads/writes/deletes bind strictly to the authenticated JWT principal (`findByIdAndRoadmapUserId`, ownership checks returning `403`/`404`, single-use JTI assessment tokens). In-memory PDF resume parsing never writes raw PDFs to shared disk, and RAG retrieval builds a fresh local list per request.
-- **Sequential Progression & Anti-Cheat**: Locked roadmap steps return HTTP `403` and omit content/resource links in overview responses. `ACTIVE_EXAM_ALERT` is injected into the AI Mentor system context during open initial, milestone, and final certification exams.
-- **Permanent History & Concurrency Safety**: Zero learning state depends on `localStorage`/`sessionStorage`. Row-level `PESSIMISTIC_WRITE` locks inside short `TransactionTemplate` blocks prevent concurrent double-submissions while keeping external LLM calls outside database transactions. Completed milestones never downgrade on failed revision retries, and original `completedAt` timestamps are preserved.
-- **Consent-Gated HR Visibility**: Certified candidates stay private by default; recruiters see only candidates with active `shareWithHr == true` consent (re-checked on list, shortlist, and invite). Public verification exposes credential metadata/signature only—never email or exam answers.
-- **Hardened HTTP & Auth**: Rate limiting (`RateLimitFilter`), security headers (`nosniff`, `DENY` frames, HSTS, strict referrer policy), refresh token rotation + JTI revocation, `tokenVersion` invalidation on password reset, and secret-free `.env` config.
+| Control | Implementation Details |
+| :--- | :--- |
+| **Authentication & Sessions** | Stateless Bearer JWTs, refresh token rotation, JTI revocation in `revoked_tokens`, `tokenVersion` bump on password reset, Google OAuth2 SSO |
+| **Role-Based Access Control** | `/api/recruiter/**` → `ROLE_RECRUITER`; student routes → `ROLE_USER` / `ROLE_ADMIN`; `/api/public/certificates/**` → public read-only (no email or answers) |
+| **Horizontal Isolation (IDOR)** | Every lookup scopes to authenticated `user.getId()` or `recruiter.getId()`, returning `403`/`404` across users |
+| **Client Storage Hygiene** | `localStorage` holds only auth tokens (`accessToken`, `refreshToken`, `recruiterAccessToken`, `recruiterRefreshToken`); zero learning state depends on browser storage |
+| **Exam Integrity** | Answer keys stripped from active exam payloads; `ACTIVE_EXAM_ALERT` injected into mentor system prompt during open initial, milestone, and final exams |
+| **HTTP Hardening & Rate Limits** | `RateLimitFilter`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, HSTS, `Strict-Origin-When-Cross-Origin` referrer policy, explicit CORS origins |
+| **Upload & Input Safety** | PDF magic-byte (`%PDF-`) validation, 5 MB limit, in-memory parsing only, XML delimiter isolation against prompt injection, external URL sanitizer (`JourneySecurityUtils`) |
+
+---
+
+## API Surface Overview
+
+| Group | Base Path | Access | Key Operations |
+| :--- | :--- | :--- | :--- |
+| **Health & Docs** | `/api/health`, `/swagger-ui.html` | Public (local) | Liveness + DB probe, OpenAPI docs (disabled in `prod`) |
+| **Auth** | `/api/auth/**` | Public / Auth | OTP register, login, refresh rotation, logout revocation, forgot/reset password, `/me` |
+| **Student Profile** | `/api/profile/**` | `USER`, `ADMIN` | Get/update profile, in-memory PDF resume parse (`POST /upload-resume`) |
+| **Learning Journey** | `/api/journey/**` | `USER`, `ADMIN` | Status, initial 30-mark baseline, domain recommend/select, roadmap, locked/unlocked steps, 95% mastery tests, 3-tier final exams, certificate JSON/PDF, skill report, consent, opportunities |
+| **Legacy Modules** | `/api/domains/**`, `/api/career/**`, `/api/assessment/**`, `/api/roadmaps/**`, `/api/export/**` | `USER`, `ADMIN` | Retained working domain recommendations, gap analysis, diagnostic tests, roadmaps, PDF export |
+| **AI Mentor & Feedback** | `/api/chat/**`, `/api/feedback` | `USER`, `ADMIN` | Multi-session RAG-grounded mentor chat, feedback submission |
+| **Recruiter Portal** | `/api/recruiter/**` | `RECRUITER` | Overview, company profile, open jobs CRUD, interviews CRUD, consent-gated `verified-candidates`, shortlist, invite |
+| **Public Verification** | `/api/public/certificates/{code}` | Public | Read-only credential authenticity & HMAC-SHA256 verification |
+
+---
+
+## Database Schema (Flyway `V1`–`V5`)
+
+| Migration | Scope |
+| :--- | :--- |
+| `V1__baseline_schema.sql` | Core `users`, `user_profiles`, `domain_recommendations`, `career_analyses`, `roadmaps`, `roadmap_milestones`, `chat_sessions`, `chat_messages`, `feedback` |
+| `V2__enterprise_hardening.sql` | `revoked_tokens`, `otp_verifications`, `token_version`, `auth_audit_logs` |
+| `V3__assessment_telemetry_and_catalog.sql` | `assessment_attempts`, `ai_interaction_telemetry` |
+| `V4__recruiter_portal_isolation.sql` | Widened `users.role` to `VARCHAR(20)`, isolated `recruiter_profiles`, `recruiter_jobs`, `recruiter_interviews` |
+| `V5__student_learning_journey.sql` | 13 domain-independent `journey_*` tables (initial assessments, domain options/selection, roadmaps, steps, step attempts, final exams/attempts, certificates, skill reports, consents, candidate matches, interview invitations) |
+
+Validated automatically by `FlywaySchemaValidationTest` (`ddl-auto: validate` on H2 `MODE=MySQL`).
+
+---
+
+## AI Grounding (RAG) & Local Fine-Tuning
+
+FutureForge AI uses a **two-layer AI design**:
+
+1. **Live Grounding (`KnowledgeRetrievalService` + `CuratedCurriculumCatalog`)**
+   - Loads **19 curated chunks** from [futureforge_knowledge_base.json](futureforge-ai/src/main/resources/rag/futureforge_knowledge_base.json) covering all 9 journey stages, policies, **6 technical tracks** (Backend/Distributed, Cloud/K8s, AI/ML/RAG, Full-Stack TS/React, Data Engineering, AppSec), and **4 non-technical tracks** (Product Management, UI/UX Design, Digital Marketing/SEO, Business Analysis & Finance).
+   - Ranks via **IDF-weighted lexical scoring + synonym expansion**, injects each student's own artifacts into a fresh per-request list, and blocks off-topic political/sports/celebrity/trivia queries before hitting the LLM.
+   - Update knowledge by editing the JSON file and restarting—no Java changes needed.
+
+2. **Weight Fine-Tuning Pipeline ([`ml/finetune/`](ml/finetune/README.md))**
+   - **Dataset**: [futureforge_finetune_dataset.jsonl](futureforge-ai/src/main/resources/rag/futureforge_finetune_dataset.jsonl) — `102` validated, deduplicated, secret-free SFT chat examples (`87` train / `15` val).
+   - **Local Apple M4 Benchmark (`mlx-lm`, `Qwen2.5-3B-Instruct-4bit`, LoRA rank 8, `6.65M` trainable params)**:
+     - `260`-iter run (`lr=1e-4`): overfit (`val 2.451 → 3.777`, leaked memorized answer under `ACTIVE_EXAM_ALERT`).
+     - **`55`-iter run (`lr=5e-5`, selected)**: clean generalization (`val 4.160 → 2.313` at `iter 45`); passed off-topic refusal, `ACTIVE_EXAM_ALERT` anti-cheat, RAG-grounded `95%` policy, and JSON-mode probe over `http://127.0.0.1:8090/v1/chat/completions`.
+   - **Cloud/GPU Alternatives**: Ready-to-run [futureforge_lora_free_gpu.ipynb](ml/finetune/futureforge_lora_free_gpu.ipynb) (Colab/Kaggle, `Transformers 5.x` compatible), [train_lora_unsloth.py](ml/finetune/train_lora_unsloth.py), [submit_together_job.py](ml/finetune/submit_together_job.py) (`--dry-run` default), and [Modelfile.futureforge](ml/finetune/Modelfile.futureforge).
+
+```bash
+# Start local fine-tuned MLX server on Apple Silicon
+./ml/finetune/start_local_model.sh
+```
+
+> **Tip (`mlx_lm.server`):** Always pass `GROQ_MODEL=default_model` so `mlx_lm.server` serves your loaded LoRA adapter rather than reloading base weights. Keep Groq (`120B`) for large 15-MCQ / multi-step JSON generation when online.
+
+---
+
+## Application Screenshots
+
+> Captured from local development (`futureforge-ui` + `futureforge-ai`).
+
+| Landing & Portal Entry | Authentication & Google OAuth2 SSO |
+| :---: | :---: |
+| ![Landing Page](assets/showcase/landing.png) | ![Login & SSO](assets/showcase/auth.png) |
+
+| Career Dashboard & Telemetry | Student Profile & Resume Parser |
+| :---: | :---: |
+| ![Dashboard](assets/showcase/dashboard.png) | ![Profile](assets/showcase/profile.png) |
+
+| Dynamic Milestone Roadmap | FutureForge AI Mentor |
+| :---: | :---: |
+| ![Roadmap](assets/showcase/roadmap.png) | ![FutureForge AI Mentor](assets/showcase/chat.png) |
 
 ---
 
@@ -97,116 +191,117 @@ graph TD
 
 ```text
 Projectfuture/
+├── .github/workflows/ci.yml           # Backend + Frontend CI checks
 ├── .gitignore                         # Excludes .env, *-local.yml, .venv*, adapters, *.safetensors, *.gguf
-├── README.md
-├── docker-compose.yml
+├── docker-compose.yml                 # MySQL 8 + Backend + Frontend stack
 ├── assets/showcase/                   # Application screenshots
 ├── futureforge-ai/                    # Spring Boot 3.3.5 REST API (Java 17)
-│   ├── .env.example
-│   ├── Dockerfile
+│   ├── Dockerfile & .env.example
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/futureforge/ai/
 │       │   ├── config/                # SecurityConfig, RateLimitFilter, JwtAuthenticationFilter, JourneyPolicyProperties
-│       │   ├── controller/            # Auth, Profile, Domains, Career, Assessment, Roadmap, Chat, Export, Feedback, Health, Recruiter, StudentJourney
-│       │   ├── entity/                # Core + Recruiter + 13 Journey JPA entities
-│       │   ├── repository/            # 30 Spring Data JPA repositories (incl. PESSIMISTIC_WRITE lock queries)
-│       │   ├── service/               # AiOrchestrationService, KnowledgeRetrievalService, CuratedCurriculumCatalog, StudentJourneyService, JourneyAiService, PDF/Auth/OTP
-│       │   └── util/                  # JourneySecurityUtils (Jaccard dedup, URL sanitizer, HMAC-SHA256)
+│       │   ├── controller/            # 12 REST controllers (incl. StudentJourneyController, RecruiterController)
+│       │   ├── dto/ & exception/      # Validated DTOs & GlobalExceptionHandler
+│       │   ├── entity/                # Core, Recruiter & 13 Journey entities
+│       │   ├── repository/            # 30 JPA repositories (incl. PESSIMISTIC_WRITE queries)
+│       │   ├── security/oauth2/       # Google OAuth2 handlers
+│       │   ├── service/               # Journey, AI Orchestration, RAG, Catalog, PDF, Auth, OTP
+│       │   └── util/                  # JourneySecurityUtils, AiJsonParser, cookies
 │       ├── main/resources/
-│       │   ├── application.yml        # Local defaults importing optional .env
-│       │   ├── application-prod.yml   # Flyway validate + env-driven production config
-│       │   ├── db/migration/          # V1..V5 Flyway migrations
-│       │   └── rag/
-│       │       ├── futureforge_knowledge_base.json     # 19 curated RAG chunks (policies + tech + non-tech)
-│       │       └── futureforge_finetune_dataset.jsonl  # 102 validated SFT chat examples
-│       └── test/                      # Security, Flyway, Multi-Student Audit, Journey & RAG Eval tests
+│       │   ├── application*.yml       # Local & prod profiles
+│       │   ├── db/migration/          # Flyway V1..V5
+│       │   └── rag/                   # 19-chunk JSON corpus + 102-example JSONL dataset
+│       └── test/                      # Security, isolation, audit, Flyway & RAG eval tests
 ├── futureforge-ui/                    # React 19 + TypeScript + Vite SPA (:3000)
-│   ├── .env.example
-│   ├── Dockerfile & nginx.conf
-│   ├── vite.config.ts
+│   ├── Dockerfile, nginx.conf, .env.example, vite.config.ts
 │   └── src/
-│       ├── components/                # layout (Sidebar, AppLayout, Navbar), shared (JourneyStatusBadge, QrCodeSvg, ProfileLockGate), ui
+│       ├── components/                # layout/, shared/ (QrCodeSvg, JourneyStatusBadge, ProfileLockGate), ui/
 │       ├── lib/                       # api.ts, recruiterApi.ts, journeyApi.ts, profileCalibration.ts
 │       └── pages/                     # Landing, PortalLanding, Dashboard, Profile, Chat, RecruiterPortal, PublicCertificateVerifyPage, journey/*
-└── ml/finetune/                       # Local Apple M4 MLX LoRA & Cloud fine-tuning workflow
-    ├── README.md
-    ├── validate_and_split.py          # Validator + deterministic 87/15 train/val split
-    ├── train_lora_unsloth.py          # Unsloth LoRA script (Colab/Kaggle/Linux CUDA)
-    ├── submit_together_job.py         # Managed Together AI LoRA CLI (--dry-run default)
-    ├── eval_model.py                  # OpenAI-compatible 5-check golden evaluator
-    ├── futureforge_lora_free_gpu.ipynb # Ready-to-run Colab/Kaggle notebook (Transformers 5.x compatible)
-    ├── Modelfile.futureforge          # Ollama Modelfile template
-    └── data/                          # train.jsonl (87), val.jsonl (15), valid.jsonl (15)
+└── ml/finetune/                       # Local MLX, Unsloth/Colab, Together AI, eval & Modelfile pipeline
 ```
 
 ---
 
-## Local Development Setup
+## Quick Start
 
-### Prerequisites
-- **Java JDK 17+** (`./mvnw` wrapper included)
-- **Node.js 20+** and **npm**
-- **MySQL 8.0+** running locally on port `3306`
-- **LLM Endpoint**: Groq API key (default) **or** a local OpenAI-compatible MLX / Ollama server
+### Option A: Local Development
 
-### 1. Configure Environment Variables (Never Commit `.env`)
+**Prerequisites:** JDK 17+, Node.js 20+, MySQL 8.0+, and either a Groq API key or the local MLX server (`./ml/finetune/start_local_model.sh`).
 
 ```bash
+# 1. Create local env files (never committed)
 cp futureforge-ai/.env.example futureforge-ai/.env
 cp futureforge-ui/.env.example futureforge-ui/.env
+
+# 2. Create MySQL database
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS futureforge_db;"
+
+# 3. Start backend on http://localhost:8080
+cd futureforge-ai && ./mvnw spring-boot:run
+
+# 4. Start frontend on http://localhost:3000 (new terminal)
+cd futureforge-ui && npm install && npm run dev
 ```
 
-Key backend variables in `futureforge-ai/.env`:
-- **Database**: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
-- **Auth**: `JWT_SECRET`, optional `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH2_REDIRECT_URI`
-- **LLM Endpoint (swappable with zero code changes)**:
-  - `GROQ_API_URL` (default: `https://api.groq.com/openai/v1/chat/completions`)
-  - `GROQ_MODEL` (default: `openai/gpt-oss-120b`)
-  - `GROQ_API_KEY`
-- **Journey Policies (optional)**: `APP_PUBLIC_BASE_URL` (default `http://localhost:3000`), `JOURNEY_INITIAL_BEGINNER_MAX` (`10`), `JOURNEY_INITIAL_INTERMEDIATE_MAX` (`20`), `JOURNEY_STEP_PASS_THRESHOLD` (`95`), `JOURNEY_FINAL_PASS_THRESHOLD` (`85`), `JOURNEY_FINAL_*_MAX_ATTEMPTS` (`3/3/2`).
-
-### 2. Initialize MySQL & Run Backend (`http://localhost:8080`)
-
-```sql
-CREATE DATABASE IF NOT EXISTS futureforge_db;
-```
+### Option B: Docker Compose
 
 ```bash
-cd futureforge-ai
-./mvnw spring-boot:run
+docker compose up --build
 ```
 
-Swagger UI: `http://localhost:8080/swagger-ui.html` · Health probe: `http://localhost:8080/api/health`
+> *Note:* `docker-compose.yml` passes `VITE_API_BASE_URL` as a frontend build arg while [api.ts](futureforge-ui/src/lib/api.ts) reads `VITE_API_URL` (defaulting to `http://localhost:8080`). Align that variable when deploying behind a non-localhost domain.
 
-### 3. Run Frontend (`http://localhost:3000`)
+### Environment Variables
 
-```bash
-cd futureforge-ui
-npm install
-npm run dev
-```
+| Variable | Default / Required | Purpose |
+| :--- | :--- | :--- |
+| `SPRING_DATASOURCE_URL` | Local MySQL URL | JDBC connection string |
+| `SPRING_DATASOURCE_USERNAME` / `PASSWORD` | Required in `prod` | MySQL credentials |
+| `JWT_SECRET` | Required (≥ 256-bit) | JWT signing & certificate HMAC secret |
+| `GROQ_API_URL` | `https://api.groq.com/openai/v1/chat/completions` | Any OpenAI-compatible chat completions endpoint |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model ID (`default_model` for local `mlx_lm.server`) |
+| `GROQ_API_KEY` | Required for cloud LLM | Provider API key (`mlx-local` for local MLX) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth2 SSO |
+| `OAUTH2_REDIRECT_URI` | `http://localhost:3000/oauth2/redirect` | Post-OAuth2 frontend callback |
+| `APP_PUBLIC_BASE_URL` | `http://localhost:3000` | Base URL embedded in QR codes & verification links |
+| `JOURNEY_STEP_PASS_THRESHOLD` | `95` (`prod` env) | Required mastery % to unlock next roadmap step (`app.journey.*` locally) |
+| `JOURNEY_FINAL_PASS_THRESHOLD` | `85` (`prod` env) | Passing % for each final certification exam (`app.journey.*` locally) |
+| `JOURNEY_FINAL_*_MAX_ATTEMPTS` | `3` / `3` / `2` (`prod` env) | Attempt caps for Beginner / Intermediate / Advanced |
+| `BREVO_API_KEY` / `MAIL_*` | Optional | Transactional OTP & password-reset email delivery |
 
 ---
 
-## AI Grounding (RAG) & Local Fine-Tuning
+## Verification & Quality Gates
 
-- **Live RAG Grounding**: Edit [futureforge_knowledge_base.json](futureforge-ai/src/main/resources/rag/futureforge_knowledge_base.json) (`19` chunks covering all 9 journey stages, policies, 6 technical tracks, and 4 non-technical tracks) and restart the backend—no Java changes required.
-- **Weight Fine-Tuning Pipeline**: See [ml/finetune/README.md](ml/finetune/README.md) for dataset validation (`102` unique examples), deterministic splitting (`87` train / `15` val), **Apple Silicon MLX LoRA** training, **Google Colab / Unsloth** (`futureforge_lora_free_gpu.ipynb`), **Together AI** submission, and `eval_model.py` golden evaluation.
+Latest verified results on `main`:
+
+| Suite | Command | Result |
+| :--- | :--- | :--- |
+| **Backend Offline Tests** | `cd futureforge-ai && ./mvnw test -Dtest='!Live*'` | **70 / 70 passed** (`0` failures, `0` errors) |
+| **Frontend Unit Tests** | `cd futureforge-ui && npm run test` | **9 / 9 files · 16 / 16 tests passed** |
+| **Frontend Lint** | `cd futureforge-ui && npm run lint` | **0 errors, 0 warnings** |
+| **TypeScript Build Check** | `cd futureforge-ui && npx tsc -b` | **Exit `0`** |
+| **Production Vite Build** | `cd futureforge-ui && npm run build` | **Built cleanly in `1.05s`** |
+| **ML Dataset & Scripts** | `python3 ml/finetune/validate_and_split.py && python3 -m py_compile ml/finetune/*.py` | **102 unique examples · 0 duplicates · 0 secrets** |
+
+Key backend test suites include `FlywaySchemaValidationTest`, `RecruiterPortalIsolationTest`, `StudentJourneySecurityTest`, `MultiStudentAuditTest`, `KnowledgeRetrievalEvaluationTest`, `Phase1P0SecurityAndOutageTest`, `Phase2HardeningAndConcurrencyTest`, `OtpLockoutSecurityTest`, and `GroqAiServiceResilienceTest`.
 
 ---
 
-## Verification
+## Planned Improvements
 
-- **Backend Offline Test Suite** (includes `FlywaySchemaValidationTest`, `RecruiterPortalIsolationTest`, `StudentJourneySecurityTest`, `MultiStudentAuditTest`, `KnowledgeRetrievalEvaluationTest`):
-  ```bash
-  cd futureforge-ai && ./mvnw test -Dtest='!Live*'
-  ```
-- **Frontend Type-Check, Production Build & Unit Tests**:
-  ```bash
-  cd futureforge-ui && npx tsc --noEmit && npm run build && npm test
-  ```
-- **Fine-Tuning Dataset Validation**:
-  ```bash
-  python3 ml/finetune/validate_and_split.py && python3 -m py_compile ml/finetune/*.py
-  ```
+- Transactional email notifications when recruiters send interview invitations.
+- Asynchronous background job queue for long-running AI roadmap/assessment generation.
+- Scheduled matching sync when new recruiters register after a student has already consented.
+- Optional removal of the unused legacy `RagKnowledgeService.java` duplicate.
+- Adding a repository `LICENSE` file if open-sourcing publicly.
+
+---
+
+<div align="center">
+
+Built by **[manishworkss](https://github.com/manishworkss)** · FutureForge AI
+
+</div>
