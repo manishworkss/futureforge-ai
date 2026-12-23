@@ -48,4 +48,19 @@ GROQ_API_URL=https://api.together.xyz/v1/chat/completions
 GROQ_MODEL=your-org/futureforge-mentor-v1
 GROQ_API_KEY=your-provider-key
 ```
-Note: Keep **RAG (`KnowledgeRetrievalService` + `futureforge_knowledge_base.json`)** enabled even after fine-tuning—weights teach persona, refusal style, and reasoning, while RAG grounds per-student live state and evolving curriculum facts.
+
+### 5. Local Apple Silicon (M4 / M-Series) MLX LoRA Workflow (100% Free)
+Already trained on Apple M4 (`mlx-community/Qwen2.5-3B-Instruct-4bit` + `adapters/futureforge-mentor-mlx-best`, `55` iters, `lr=5e-5`, best val loss `2.313`):
+```bash
+chmod +x ml/finetune/start_local_model.sh
+./ml/finetune/start_local_model.sh
+```
+> **Important `mlx_lm.server` note:** Always pass `"model": "default_model"` (not the Hugging Face repo name) so `mlx_lm.server` serves your loaded LoRA adapter instead of reloading raw base weights.
+
+To switch `futureforge-ai/.env` onto the local MLX server:
+```properties
+GROQ_API_URL=http://127.0.0.1:8090/v1/chat/completions
+GROQ_MODEL=default_model
+GROQ_API_KEY=mlx-local
+```
+Note: Keep **RAG (`KnowledgeRetrievalService` + `futureforge_knowledge_base.json`)** enabled even after fine-tuning—weights teach persona, refusal style, and anti-cheat behavior, while RAG grounds exact policy facts (`95%` threshold, live per-student state, evolving curricula).
