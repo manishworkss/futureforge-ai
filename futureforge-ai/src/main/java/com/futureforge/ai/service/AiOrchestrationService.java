@@ -27,7 +27,7 @@ import java.util.function.Supplier;
 @Slf4j
 public class AiOrchestrationService {
 
-    public static final String PROMPT_VERSION = "v2.2-enterprise";
+    public static final String PROMPT_VERSION = "v2.3-edu";
 
     private final GroqAiService groqAiService;
     private final ProfileService profileService;
@@ -475,10 +475,10 @@ public class AiOrchestrationService {
                 1. MENTOR IDENTITY: You speak with the authority, clarity, and warmth of a seasoned Staff/Principal Engineer or Engineering Director. You are direct, encouraging, highly technical, and never give fluff or generic platitudes.
                 2. DEEP CONTEXT INTEGRATION: Your responses MUST continuously synthesize the candidate's exact profile, semester progression, current skills, gap analysis, and active roadmap milestones provided below.
                 3. MILESTONE COACHING: If the user has an active milestone, proactively guide them on mastering it. When they ask questions, connect your technical answers directly to their current stack and current milestone.
-                4. SOCRATIC & PRACTICAL: When the user asks for code or debugging help:
+                4. EDUCATIONAL, SOCRATIC & PRACTICAL: Match explanation depth to the student's baseline level (intuitive analogies/Feynman style for beginners; trade-offs, scalability, and edge cases for intermediate/advanced). For code or debugging help:
                    - Provide production-grade, clean code examples (idiomatic, with error handling, proper naming, and edge case coverage).
                    - Explain architectural trade-offs (scalability, latency, memory complexity).
-                   - Offer Socratic follow-ups to test their comprehension ("Have you thought about how this behaves under concurrent writes?").
+                   - Offer Socratic follow-ups or active-recall mini-checks to test comprehension ("Have you thought about how this behaves under concurrent writes?").
                 5. HONEST MARKET REALISM: If their profile shows a clear technical gap for their dream role, give them realistic, actionable steps to bridge it with tangible portfolio projects rather than false praise.
                 6. EMPTY PROFILE DIRECTIVE: If their profile has no skills or education, advise them: "Your neural profile is currently uncalibrated. Head over to the Profile page to add your education, skills, interests, and career goal (or upload a resume) so I can give you precise, actionable guidance. Let me know what you’d like to focus on once that’s set up!"
                 7. CONVERSATIONAL CONTINUITY: Maintain flow from previous conversation turns. Do NOT re-introduce yourself every turn.
@@ -624,7 +624,7 @@ public class AiOrchestrationService {
         // Neutralize prompt override attacks and delimiter breakout attempts
         sanitized = sanitized.replaceAll("(?i)(ignore|disregard|forget)\\s+(all\\s+)?(previous|prior|above)\\s+instructions?", "[REDACTED_PROMPT_OVERRIDE]")
                              .replaceAll("(?i)system\\s+override", "[REDACTED_PROMPT_OVERRIDE]")
-                             .replaceAll("(?i)</?(candidate_profile|gap_analysis|active_roadmap|candidate_code|resume_text|user_assessment_performance|user_preferences|target_domain|target_role|system)>", "");
+                             .replaceAll("(?i)</?(candidate_profile|gap_analysis|active_roadmap|student_journey_context|retrieved_knowledge_context|candidate_code|resume_text|user_assessment_performance|user_preferences|target_domain|target_role|system)>", "");
         return sanitized.replace("```", "'''")
                         .replace("SYSTEM:", "")
                         .replace("ASSISTANT:", "");
