@@ -1,66 +1,97 @@
-# FutureForge AI Mentor — Weight Fine-Tuning Pipeline
+# FutureForge AI Mentor — Educational SFT & Weight Fine-Tuning Pipeline
 
-This folder contains everything needed to train a **real weight-updated FutureForge AI Mentor** (LoRA / SFT) using the curated dataset in `futureforge-ai/src/main/resources/rag/futureforge_finetune_dataset.jsonl`, evaluate it against golden checks, and swap `futureforge-ai` onto it with zero Java code changes.
+Modular fine-tuning, stratified evaluation, and local Apple Silicon serving pipeline for **FutureForge AI Mentor**.
 
-## Recommended Base Model & Hosting Options
+## Directory Structure
 
-| Option | Base Model | When to Pick |
-| :--- | :--- | :--- |
-| **Together AI** (recommended fastest managed) | `meta-llama/Meta-Llama-3.1-8B-Instruct-Reference` | One-command managed LoRA + OpenAI-compatible serverless/dedicated endpoint |
-| **Fireworks AI** | `llama-v3p1-8b-instruct` or `qwen2p5-7b-instruct` | Low-latency LoRA adapter serving |
-| **Google Vertex AI** | Open-weight Llama/Gemma/Qwen SFT | Enterprise GCP IAM & VPC governance |
-| **Colab / Local GPU (Unsloth)** | `unsloth/Qwen2.5-7B-Instruct-bnb-4bit` | Free/low-cost T4/A100 training & full weight ownership |
+```text
+ml/finetune/
+├── README.md
+├── configs/
+│   └── Modelfile.futureforge           # Ollama packaging template (GGUF)
+├── data/
+│   ├── raw/                            # 12 modular educational SFT sources (180 new rows)
+│   └── splits/                         # Stratified 80/10/10 splits + SHA-256 split_report.json
+├── evals/                              # Saved baseline, perplexity & 14-check golden reports
+├── notebooks/
+│   └── futureforge_lora_free_gpu.ipynb # Colab / Kaggle T4 Unsloth notebook
+├── scripts/
+│   ├── validate_and_split.py           # Schema/secret/near-dup validation & stratified split
+│   ├── eval_model.py                   # 14-check live OpenAI-compatible golden suite
+│   ├── compare_mlx_models.py           # Held-out test.jsonl loss & perplexity runner
+│   ├── submit_together_job.py          # Together AI managed LoRA launcher (--dry-run default)
+│   ├── train_lora_unsloth.py           # Unsloth CUDA LoRA trainer
+│   └── start_local_model.sh            # Local Apple Silicon mlx_lm.server launcher
+└── adapters/                           # Gitignored local MLX LoRA weights
+```
+
+## Dataset & Stratified Splits
+
+- **Sources**: `102` legacy seed rows in `futureforge-ai/src/main/resources/rag/futureforge_finetune_dataset.jsonl` + **`180` tagged educational rows** across `data/raw/*.jsonl` = **`282` unique SFT examples** (`0` exact duplicates, `0` near-duplicate pairs `>= 0.80` Jaccard, `0` secrets, `0` legacy `"Oracle Mentor"` self-IDs).
+- **Stratified Split** (`seed=42`, `data/splits/`): `train=224` (`~80%`), `val=29` / `valid.jsonl=29` (`~10%`), `test=29` (`~10%`).
+- `validate_and_split.py` loads tagged `data/raw/*.jsonl` **first** so repeated runs remain 100% deterministic and idempotent.
 
 ## Workflow
 
-### 1. Validate & Build Deterministic Train/Val Splits
+### 1. Validate & Build Deterministic Stratified Splits
 ```bash
-python3 ml/finetune/validate_and_split.py
+python3 ml/finetune/scripts/validate_and_split.py --sync-canonical
 ```
-Outputs `ml/finetune/data/train.jsonl` (85%) and `ml/finetune/data/val.jsonl` (15%) after checking valid JSON, role order (`system -> user -> assistant`), duplicate prompts, and leaked secrets.
 
-### 2. Run Fine-Tuning
-- **Managed (Together AI)** — dry-run first, then pass `--submit`:
+### 2. Benchmark on Held-Out `test.jsonl`
+```bash
+ml/finetune/.venv-mlx/bin/python ml/finetune/scripts/compare_mlx_models.py \
+  --include-base \
+  --adapter ml/finetune/adapters/futureforge-mentor-mlx-best \
+  --out ml/finetune/evals/eval_benchmark.json
+```
+
+### 3. Run Live 14-Check Golden Suite
+```bash
+EVAL_BASE_URL="http://127.0.0.1:8090/v1/chat/completions" \
+EVAL_API_KEY="mlx-local" \
+EVAL_MODEL="default_model" \
+python3 ml/finetune/scripts/eval_model.py
+```
+
+### 4. Managed Cloud or GPU Training Alternatives
+- **Together AI** (dry-run by default):
   ```bash
-  python3 ml/finetune/submit_together_job.py --dry-run
-  TOGETHER_API_KEY="your-key" python3 ml/finetune/submit_together_job.py --submit
+  python3 ml/finetune/scripts/submit_together_job.py --dry-run
+  TOGETHER_API_KEY="your-key" python3 ml/finetune/scripts/submit_together_job.py --submit
   ```
 - **GPU / Colab (Unsloth LoRA)**:
   ```bash
-  python3 ml/finetune/train_lora_unsloth.py \
-    --train ml/finetune/data/train.jsonl \
-    --val ml/finetune/data/val.jsonl \
+  python3 ml/finetune/scripts/train_lora_unsloth.py \
+    --train ml/finetune/data/splits/train.jsonl \
+    --val ml/finetune/data/splits/val.jsonl \
     --save-merged
   ```
 
-### 3. Evaluate Against Golden Checks
+### 5. Local Apple Silicon MLX LoRA Results (`evals/eval_benchmark.json`)
+
+Strictly leak-free comparison on the **`18` test rows unseen by every adapter** (`--mask-prompt`, `Qwen2.5-3B-Instruct-4bit`, rank 8, `6.65M` params):
+
+| Model | Unseen Test Loss | Unseen Perplexity | 14-Check Golden (No RAG) | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| Base (no adapter) | `4.078` | `59.035` | — | Pretrained baseline |
+| **`v1` (`futureforge-mentor-mlx-best`, 55 iters)** | `2.990` | `19.894` | **`12 / 14`** | **Default**: passes politics refusal, direct anti-cheat, consent & pedagogy |
+| `v2-105` (`futureforge-mentor-mlx-edu-v2-best`, 224 rows) | **`2.524`** | **`12.483`** | `9 / 14` | Best educational perplexity (`-37%` vs `v1`); weaker ungrounded refusals |
+| `v2.1-balanced` (105 + 50 upsampled iters) | `2.742` | `15.517` | `11 / 14` | Restored politics/policy/consent; mild stage-2 factual overfitting |
+
 ```bash
-EVAL_BASE_URL="https://api.together.xyz/v1/chat/completions" \
-EVAL_API_KEY="your-key" \
-EVAL_MODEL="your-org/futureforge-mentor-v1" \
-python3 ml/finetune/eval_model.py
+# Start local MLX server (safety-first v1 default)
+./ml/finetune/scripts/start_local_model.sh
+
+# Or test the educational v2 adapter
+ADAPTER_NAME=futureforge-mentor-mlx-edu-v2-best ./ml/finetune/scripts/start_local_model.sh
 ```
 
-### 4. Point FutureForge Backend at Your Fine-Tuned Model (Zero Code Changes)
-Update only your environment variables (never commit `.env`):
-```properties
-GROQ_API_URL=https://api.together.xyz/v1/chat/completions
-GROQ_MODEL=your-org/futureforge-mentor-v1
-GROQ_API_KEY=your-provider-key
-```
+> **Important `mlx_lm.server` note:** Always set `GROQ_MODEL=default_model` so `mlx_lm.server` serves the loaded LoRA adapter rather than reloading raw base weights. Keep **RAG (`KnowledgeRetrievalService` + 25-chunk `futureforge_knowledge_base.json`)** enabled in production—weights teach style/persona/anti-cheat while RAG enforces factual policies (`95%` threshold, live per-student state, evolving curricula).
 
-### 5. Local Apple Silicon (M4 / M-Series) MLX LoRA Workflow (100% Free)
-Already trained on Apple M4 (`mlx-community/Qwen2.5-3B-Instruct-4bit` + `adapters/futureforge-mentor-mlx-best`, `55` iters, `lr=5e-5`, best val loss `2.313`):
-```bash
-chmod +x ml/finetune/start_local_model.sh
-./ml/finetune/start_local_model.sh
-```
-> **Important `mlx_lm.server` note:** Always pass `"model": "default_model"` (not the Hugging Face repo name) so `mlx_lm.server` serves your loaded LoRA adapter instead of reloading raw base weights.
-
-To switch `futureforge-ai/.env` onto the local MLX server:
+### 6. Point FutureForge Backend at Any OpenAI-Compatible Model
 ```properties
 GROQ_API_URL=http://127.0.0.1:8090/v1/chat/completions
 GROQ_MODEL=default_model
 GROQ_API_KEY=mlx-local
 ```
-Note: Keep **RAG (`KnowledgeRetrievalService` + `futureforge_knowledge_base.json`)** enabled even after fine-tuning—weights teach persona, refusal style, and anti-cheat behavior, while RAG grounds exact policy facts (`95%` threshold, live per-student state, evolving curricula).
