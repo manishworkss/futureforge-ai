@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Benchmark MLX base model vs LoRA adapters on the held-out `ml/finetune/data/test.jsonl` split.
+"""Benchmark MLX base model vs LoRA adapters on the held-out `ml/finetune/data/splits/test.jsonl` split.
 
 Runs `mlx_lm lora --test --test-batches -1` in the local `.venv-mlx` environment and records
-exact Test Loss and Test Perplexity (`exp(loss)`) to `ml/finetune/data/eval_benchmark.json`.
+exact Test Loss and Test Perplexity (`exp(loss)`) to `ml/finetune/evals/eval_benchmark.json`.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+BASE_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = BASE_DIR / "data" / "splits"
+EVAL_DIR = BASE_DIR / "evals"
 VENV_PYTHON = BASE_DIR / ".venv-mlx" / "bin" / "python"
 LOSS_RE = re.compile(r"Test loss\s+([0-9]+\.[0-9]+)", re.IGNORECASE)
 
@@ -55,13 +56,13 @@ def main() -> None:
     parser.add_argument("--adapter", action="append", default=[], help="Adapter directory path (repeatable).")
     parser.add_argument("--include-base", action="store_true")
     parser.add_argument("--max-seq-length", type=int, default=512)
-    parser.add_argument("--out", default=str(DATA_DIR / "eval_benchmark.json"))
+    parser.add_argument("--out", default=str(EVAL_DIR / "eval_benchmark.json"))
     args = parser.parse_args()
 
     if not VENV_PYTHON.exists():
         raise FileNotFoundError(f"MLX virtualenv python not found: {VENV_PYTHON}")
     if not (DATA_DIR / "test.jsonl").exists():
-        raise FileNotFoundError("Missing ml/finetune/data/test.jsonl — run validate_and_split.py first.")
+        raise FileNotFoundError("Missing ml/finetune/data/splits/test.jsonl — run scripts/validate_and_split.py first.")
 
     rows: List[Dict] = []
     if args.include_base:
@@ -73,6 +74,7 @@ def main() -> None:
         rows.append(run_test(args.model, adp, args.max_seq_length))
 
     out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps({"model": args.model, "results": rows}, indent=2) + "\n", encoding="utf-8")
     print(f"\nSaved benchmark report: {out_path}")
 
