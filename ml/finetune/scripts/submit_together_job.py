@@ -5,8 +5,8 @@ Defaults to --dry-run so no API upload or billing occurs accidentally.
 Requires TOGETHER_API_KEY in environment when running with --submit.
 
 Example:
-  python ml/finetune/submit_together_job.py --dry-run
-  TOGETHER_API_KEY=... python ml/finetune/submit_together_job.py --submit
+  python ml/finetune/scripts/submit_together_job.py --dry-run
+  TOGETHER_API_KEY=... python ml/finetune/scripts/submit_together_job.py --submit
 """
 
 from __future__ import annotations
@@ -16,13 +16,13 @@ import os
 import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Submit FutureForge SFT job to Together AI")
-    parser.add_argument("--train", default=str(BASE_DIR / "data" / "train.jsonl"))
-    parser.add_argument("--val", default=str(BASE_DIR / "data" / "val.jsonl"))
+    parser.add_argument("--train", default=str(BASE_DIR / "data" / "splits" / "train.jsonl"))
+    parser.add_argument("--val", default=str(BASE_DIR / "data" / "splits" / "val.jsonl"))
     parser.add_argument("--model", default="meta-llama/Meta-Llama-3.1-8B-Instruct-Reference")
     parser.add_argument("--suffix", default="futureforge-mentor-v1")
     parser.add_argument("--epochs", type=int, default=3)
@@ -37,7 +37,7 @@ def main() -> None:
     train_path = Path(args.train)
     val_path = Path(args.val)
     if not train_path.exists() or not val_path.exists():
-        print("Missing train/val splits. Run `python3 ml/finetune/validate_and_split.py` first.", file=sys.stderr)
+        print("Missing train/val splits. Run `python3 ml/finetune/scripts/validate_and_split.py` first.", file=sys.stderr)
         sys.exit(1)
 
     train_lines = sum(1 for l in train_path.open("r", encoding="utf-8") if l.strip())
