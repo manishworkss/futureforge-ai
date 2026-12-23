@@ -120,6 +120,6 @@ class KnowledgeRetrievalEvaluationTest {
                 count++;
             }
         }
-        assertTrue(count >= 10, "Expected >=10 valid SFT chat examples in JSONL dataset");
+        assertTrue(count >= 80, "Expected >=80 valid SFT chat examples in JSONL dataset, got " + count);
     }
 }
