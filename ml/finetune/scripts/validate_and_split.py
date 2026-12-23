@@ -12,7 +12,7 @@ Checks:
 - Near-duplicate leakage audit (Jaccard token overlap >= 0.80 reported)
 - Zero leaked secrets or legacy "Oracle Mentor" assistant self-identification
 
-Outputs (in ml/finetune/data/):
+Outputs (in ml/finetune/data/splits/):
 - train.jsonl (80%), val.jsonl (10%), valid.jsonl (copy of val for mlx_lm.lora), test.jsonl (10%)
 - split_report.json (per-split/category counts, token stats, near-dup pairs, SHA-256 digests)
 
@@ -32,7 +32,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 CANONICAL_PATH = (
     REPO_ROOT
     / "futureforge-ai"
@@ -42,8 +42,9 @@ CANONICAL_PATH = (
     / "rag"
     / "futureforge_finetune_dataset.jsonl"
 )
-DATA_DIR = Path(__file__).resolve().parent / "data"
-RAW_DIR = DATA_DIR / "raw"
+FINETUNE_ROOT = Path(__file__).resolve().parents[1]
+RAW_DIR = FINETUNE_ROOT / "data" / "raw"
+DATA_DIR = FINETUNE_ROOT / "data" / "splits"
 
 SECRET_PATTERNS = [
     re.compile(r"gsk_[A-Za-z0-9]{12,}"),
@@ -138,10 +139,11 @@ def load_all_sources() -> Tuple[List[Dict], Dict[str, int]]:
     source_counts: Dict[str, int] = {}
 
     sources: List[Path] = []
-    if CANONICAL_PATH.exists():
-        sources.append(CANONICAL_PATH)
+    # Load tagged raw/*.jsonl FIRST so explicit category metadata always wins over canonical fallback
     if RAW_DIR.exists():
         sources.extend(sorted(RAW_DIR.glob("*.jsonl")))
+    if CANONICAL_PATH.exists():
+        sources.append(CANONICAL_PATH)
 
     if not sources:
         raise FileNotFoundError("No dataset sources found.")
