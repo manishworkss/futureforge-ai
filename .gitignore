@@ -38,3 +38,14 @@ secrets/
 credentials.json
 *service-account*.json
 *serviceAccount*.json
+
+# Python & Local ML Fine-Tuning Artifacts
+__pycache__/
+*.pyc
+.venv/
+.venv-*/
+ml/finetune/.venv*/
+ml/finetune/adapters/
+ml/finetune/outputs/
+*.safetensors
+*.gguf
