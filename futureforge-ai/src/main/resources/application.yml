@@ -75,11 +75,11 @@ jwt:
   access-token-expiration: 86400000    # 24 hours
   refresh-token-expiration: 604800000  # 7 days
 
-# Groq API Configuration
+# Groq / OpenAI-Compatible LLM API Configuration
 groq:
   api:
     key: ${GROQ_API_KEY:YOUR_GROQ_API_KEY}
-    url: https://api.groq.com/openai/v1/chat/completions
+    url: ${GROQ_API_URL:https://api.groq.com/openai/v1/chat/completions}
     model: ${GROQ_MODEL:openai/gpt-oss-120b}
     max-tokens: 4096
     temperature: 0.7
