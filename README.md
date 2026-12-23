@@ -59,16 +59,16 @@
 
 ```mermaid
 graph TD
-    Student["Student Browser (React 19 + Vite :3000)"] -->|REST + Bearer JWT| API["Spring Boot 3.3.5 API (:8080)"]
-    Recruiter["Recruiter Browser (/recruiter)"] -->|Isolated recruiterAccessToken| API
-    Public["Public Verifier (/verify/:code)"] -->|GET /api/public/certificates/:code| API
-    Student -->|OAuth2 Redirect| Google["Google OAuth2 Provider"]
+    Student["Student Browser (React 19 + Vite :3000)"] -->|"REST + Bearer JWT"| API["Spring Boot 3.3.5 API (:8080)"]
+    Recruiter["Recruiter Browser (/recruiter)"] -->|"Isolated recruiterAccessToken"| API
+    Public["Public Verifier (/verify/:code)"] -->|"GET /api/public/certificates/:code"| API
+    Student -->|"OAuth2 Redirect"| Google["Google OAuth2 Provider"]
 
-    API -->|Spring Data JPA / HikariCP / Flyway V1-V5| DB[("MySQL 8.0 / H2 Test DB")]
-    API -->|RAG Corpus (19 JSON Chunks + IDF Scoring)| RAG["KnowledgeRetrievalService"]
-    API -->|OpenAI-Compatible Chat Completions| LLM["Groq Cloud (default) or Local MLX / Ollama"]
-    API -->|HTTPS Port 443 / SMTP Port 587| Mail["Brevo HTTP API / Gmail SMTP"]
-    API -->|iText 8.0.5 + PDFBox 3| PDF["In-Memory Resume Parse & Certificate/Report PDF"]
+    API -->|"Spring Data JPA / HikariCP / Flyway V1-V5"| DB[("MySQL 8.0 / H2 Test DB")]
+    API -->|"RAG Corpus: 19 JSON Chunks + IDF Scoring"| RAG["KnowledgeRetrievalService"]
+    API -->|"OpenAI-Compatible Chat Completions"| LLM["Groq Cloud or Local MLX / Ollama"]
+    API -->|"HTTPS Port 443 / SMTP Port 587"| Mail["Brevo HTTP API / Gmail SMTP"]
+    API -->|"iText 8.0.5 + PDFBox 3"| PDF["In-Memory Resume Parse & Certificate/Report PDF"]
 ```
 
 ### Tech Stack
