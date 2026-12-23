@@ -1,0 +1,19 @@
+{
+  "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+  "results": [
+    {
+      "label": "base-no-adapter",
+      "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+      "adapter_path": null,
+      "test_loss": 4.098,
+      "test_perplexity": 60.22
+    },
+    {
+      "label": "ml/finetune/adapters/futureforge-mentor-mlx-best",
+      "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+      "adapter_path": "ml/finetune/adapters/futureforge-mentor-mlx-best",
+      "test_loss": 2.36,
+      "test_perplexity": 10.591
+    }
+  ]
+}
