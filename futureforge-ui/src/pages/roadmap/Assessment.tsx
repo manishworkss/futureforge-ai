@@ -44,12 +44,18 @@ export const Assessment = () => {
   const [compilerOutputs, setCompilerOutputs] = useState<Record<number, {isCorrect: boolean, output: string, feedback: string}>>({});
 
   useEffect(() => {
-    if (!domain) {
-      setIsLoading(false);
-      return;
-    }
-    setIsLoading(true);
     let cancelled = false;
+    if (!domain) {
+      queueMicrotask(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    queueMicrotask(() => {
+      if (!cancelled) setIsLoading(true);
+    });
     api.get(`/api/assessment/generate?domain=${encodeURIComponent(domain)}`)
       .then((response) => {
         if (!cancelled) setAssessment(response.data.data);

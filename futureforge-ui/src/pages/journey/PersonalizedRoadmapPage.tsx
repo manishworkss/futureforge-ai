@@ -38,7 +38,13 @@ export const PersonalizedRoadmapPage = () => {
   }, []);
 
   useEffect(() => {
-    loadRoadmap();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadRoadmap();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadRoadmap]);
 
   if (loading) {

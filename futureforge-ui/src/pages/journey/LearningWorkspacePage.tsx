@@ -90,7 +90,13 @@ export const LearningWorkspacePage = () => {
   }, [requestedStepId]);
 
   useEffect(() => {
-    loadWorkspace();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadWorkspace();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadWorkspace]);
 
   const handleStartExam = async () => {

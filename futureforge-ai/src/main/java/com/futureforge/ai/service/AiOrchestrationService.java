@@ -448,7 +448,7 @@ public class AiOrchestrationService {
                 latestUserQuery, profileContext, analyses, roadmaps, attempts);
 
         if (ragResult.offTopic()) {
-            recordTelemetry(user != null ? user.getId() : null, "ORACLE_CHAT_GUARDRAIL",
+            recordTelemetry(user != null ? user.getId() : null, "MENTOR_CHAT_GUARDRAIL",
                     groqAiService != null ? groqAiService.getModelName() : null, 0L, true, null);
             return KnowledgeRetrievalService.OFF_TOPIC_REFUSAL_MESSAGE;
         }
@@ -525,7 +525,7 @@ public class AiOrchestrationService {
             messages.add(Map.of("role", role, "content", msg.getContent()));
         }
 
-        return executeLoggedCall(user != null ? user.getId() : null, "ORACLE_CHAT",
+        return executeLoggedCall(user != null ? user.getId() : null, "MENTOR_CHAT",
                 () -> groqAiService.chatWithHistory(messages));
     }
 

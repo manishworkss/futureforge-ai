@@ -77,10 +77,14 @@ export const AppLayout = () => {
         // 401 handled cleanly by Axios interceptor
       });
 
-    loadCalibration();
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void loadCalibration();
+      }
+    });
 
     const onProfileUpdated = () => {
-      loadCalibration();
+      void loadCalibration();
     };
     const onJourneyUpdated = () => {
       journeyApi.getStatus().then(setJourneyStatus).catch(() => {});

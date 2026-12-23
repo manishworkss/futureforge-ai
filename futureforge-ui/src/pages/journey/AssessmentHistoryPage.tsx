@@ -21,7 +21,13 @@ export const AssessmentHistoryPage = () => {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   if (loading) {

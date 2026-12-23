@@ -14,8 +14,11 @@ export const PublicCertificateVerifyPage = () => {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setNotFound(false);
+    queueMicrotask(() => {
+      if (!active) return;
+      setLoading(true);
+      setNotFound(false);
+    });
     journeyApi
       .verifyCertificatePublic(certificateCode)
       .then((data) => {

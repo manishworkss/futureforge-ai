@@ -51,7 +51,13 @@ export const DomainSelectionPage = () => {
   }, []);
 
   useEffect(() => {
-    loadState();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadState();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadState]);
 
   const handleGenerate = async () => {

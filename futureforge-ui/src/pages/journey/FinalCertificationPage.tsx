@@ -57,7 +57,13 @@ export const FinalCertificationPage = () => {
   }, []);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   const handleStart = async (tier: string) => {

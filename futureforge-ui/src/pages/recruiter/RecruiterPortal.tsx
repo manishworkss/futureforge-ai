@@ -191,7 +191,13 @@ export const RecruiterPortal = () => {
       navigate('/auth/login?portal=recruiter', { replace: true });
       return;
     }
-    loadAll();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadAll();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadAll, navigate]);
 
   const handleLogout = async () => {

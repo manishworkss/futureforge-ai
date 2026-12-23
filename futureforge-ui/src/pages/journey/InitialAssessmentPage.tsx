@@ -42,7 +42,13 @@ export const InitialAssessmentPage = () => {
   }, []);
 
   useEffect(() => {
-    loadAssessment();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadAssessment();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadAssessment]);
 
   const handleStart = async () => {
