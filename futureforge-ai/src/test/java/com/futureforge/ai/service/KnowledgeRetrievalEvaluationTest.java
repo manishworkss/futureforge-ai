@@ -100,6 +100,13 @@ class KnowledgeRetrievalEvaluationTest {
                 "", List.of(), List.of(), List.of());
         assertFalse(sysdesign.offTopic());
         assertTrue(sysdesign.retrievedChunks().get(0).title().contains("System Design"));
+
+        // 9. CS Fundamentals (deadlock / OS / networking)
+        var os = retriever.retrieveForQuery(
+                "What are the four Coffman conditions for a deadlock and how do OS threads differ from processes?",
+                "", List.of(), List.of(), List.of());
+        assertFalse(os.offTopic());
+        assertTrue(os.retrievedChunks().get(0).title().contains("CS Fundamentals"));
     }
 
     @Test
