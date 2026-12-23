@@ -72,7 +72,7 @@ class AiOrchestrationServiceTest {
     }
 
     @Test
-    @DisplayName("Should ground Oracle Mentor prompt with candidate's profile, gap analysis, and active roadmap")
+    @DisplayName("Should ground FutureForge AI Mentor prompt with candidate's profile, gap analysis, and active roadmap")
     void shouldGroundMentorWithCandidateProfileAndRoadmap() {
         // Mock candidate profile
         when(profileService.buildProfileContext(testUser))
