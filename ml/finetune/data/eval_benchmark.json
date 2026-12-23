@@ -1,0 +1,48 @@
+{
+  "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+  "note": "10/29 rows (34.5%) of the new test.jsonl overlapped with v1's legacy 87-row train.jsonl; unseen_by_both_18 is the strictly leak-free comparison between base, v1, and v2.",
+  "full_test_split_29_rows": [
+    {
+      "label": "base-no-adapter",
+      "test_loss": 4.098,
+      "test_perplexity": 60.22
+    },
+    {
+      "label": "v1-55iter-87rows (34.5% leaked overlap)",
+      "test_loss": 2.36,
+      "test_perplexity": 10.591
+    },
+    {
+      "label": "v2-090iter-224rows",
+      "test_loss": 2.456,
+      "test_perplexity": 11.658
+    },
+    {
+      "label": "v2-105iter-224rows (best)",
+      "test_loss": 2.444,
+      "test_perplexity": 11.519
+    },
+    {
+      "label": "v2-120iter-224rows",
+      "test_loss": 2.463,
+      "test_perplexity": 11.74
+    }
+  ],
+  "leak_free_unseen_by_both_18_rows": [
+    {
+      "label": "base-no-adapter",
+      "test_loss": 4.078,
+      "test_perplexity": 59.035
+    },
+    {
+      "label": "v1-55iter-87rows",
+      "test_loss": 2.99,
+      "test_perplexity": 19.894
+    },
+    {
+      "label": "v2-105iter-224rows (winner)",
+      "test_loss": 2.524,
+      "test_perplexity": 12.483
+    }
+  ]
+}
