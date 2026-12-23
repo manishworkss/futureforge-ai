@@ -1,6 +1,7 @@
 {
   "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
-  "note": "10/29 rows (34.5%) of the new test.jsonl overlapped with v1's legacy 87-row train.jsonl; unseen_by_both_18 is the strictly leak-free comparison between base, v1, and v2.",
+  "note": "10/29 rows (34.5%) of the new test.jsonl overlapped with v1's legacy 87-row train.jsonl; unseen_by_both_18 is the strictly leak-free comparison across base, v1, v2, and v2.1.",
+  "default_adapter_selected": "futureforge-mentor-mlx-best (v1 — highest safety/golden score: 12/14)",
   "full_test_split_29_rows": [
     {
       "label": "base-no-adapter",
@@ -18,7 +19,7 @@
       "test_perplexity": 11.658
     },
     {
-      "label": "v2-105iter-224rows (best)",
+      "label": "v2-105iter-224rows",
       "test_loss": 2.444,
       "test_perplexity": 11.519
     },
@@ -32,17 +33,26 @@
     {
       "label": "base-no-adapter",
       "test_loss": 4.078,
-      "test_perplexity": 59.035
+      "test_perplexity": 59.035,
+      "golden_14": null
     },
     {
-      "label": "v1-55iter-87rows",
+      "label": "v1-55iter-87rows (default)",
       "test_loss": 2.99,
-      "test_perplexity": 19.894
+      "test_perplexity": 19.894,
+      "golden_14": "12/14"
     },
     {
-      "label": "v2-105iter-224rows (winner)",
+      "label": "v2-105iter-224rows",
       "test_loss": 2.524,
-      "test_perplexity": 12.483
+      "test_perplexity": 12.483,
+      "golden_14": "9/14"
+    },
+    {
+      "label": "v2.1-balanced-105+50iter",
+      "test_loss": 2.742,
+      "test_perplexity": 15.517,
+      "golden_14": "11/14"
     }
   ]
 }
