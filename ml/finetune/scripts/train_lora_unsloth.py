@@ -9,7 +9,7 @@ Install on GPU machine:
   pip install "unsloth[colab-new]" trl datasets transformers accelerate bitsandbytes
 
 Run:
-  python ml/finetune/train_lora_unsloth.py --train ml/finetune/data/train.jsonl --val ml/finetune/data/val.jsonl
+  python ml/finetune/scripts/train_lora_unsloth.py --train ml/finetune/data/splits/train.jsonl --val ml/finetune/data/splits/val.jsonl
 """
 
 from __future__ import annotations
