@@ -112,5 +112,41 @@
     "title": "Technical Interview, DSA & Resume Strategy",
     "content": "Focus coding prep on clean standalone functions covering edge cases (empty, single element, nulls, duplicates), optimal Big-O time/space complexity, and readable naming. Quantify resume bullets with action, scope, and verified metric. Pair DSA fundamentals with 1-2 deployed production projects.",
     "referenceUrl": "https://roadmap.sh/computer-science"
+  },
+  {
+    "source": "Educational Curriculum",
+    "title": "CS Fundamentals: OS, Networking & Storage Internals",
+    "content": "Core concepts: process vs thread memory isolation, deadlocks (Coffman conditions and consistent lock ordering), virtual memory and page faults, CPU cache spatial locality, TCP vs UDP reliability trade-offs, HTTP/2 multiplexing vs HTTP/3 QUIC, DNS TTL caching, TLS asymmetric handshake plus symmetric bulk encryption, ACID transactions, CAP/PACELC, and B-Tree vs LSM-Tree storage engines.",
+    "referenceUrl": "https://roadmap.sh/computer-science"
+  },
+  {
+    "source": "Educational Curriculum",
+    "title": "DSA Patterns & Problem-Solving Playbook",
+    "content": "Master reusable patterns: two pointers (sorted O(1) space), sliding window (contiguous constraints), prefix sums + HashMap (subarrays with negatives), binary search on monotonic answer range, BFS shortest unweighted path vs DFS backtracking with pruning, Dijkstra vs Bellman-Ford, Kahn topological sort, DP memoization vs tabulation, monotonic stack (next greater/smaller), Trie prefix search, Union-Find DSU, fixed min-heap for top-K, interval merge, and LRU Cache (HashMap + doubly linked list).",
+    "referenceUrl": "https://roadmap.sh/datastructures-and-algorithms"
+  },
+  {
+    "source": "Educational Curriculum",
+    "title": "System Design & Distributed Reliability Patterns",
+    "content": "Key building blocks: 3NF normalization vs profiling-driven denormalization, SQL EXPLAIN analysis, isolation levels and MVCC, covering and composite indexes, partitioning vs sharding, consistent hashing with virtual nodes, cache-aside vs write-through and stampede mitigation, L4 vs L7 load balancers, CDNs, Transactional Outbox for dual writes, Saga orchestration vs choreography, circuit breakers, Token Bucket rate limiting, and hybrid push/pull feeds.",
+    "referenceUrl": "https://roadmap.sh/system-design"
+  },
+  {
+    "source": "Educational Pedagogy",
+    "title": "Effective Study Pedagogy: Active Recall, Spaced Repetition & Feynman",
+    "content": "Replace passive re-reading with active recall (closing notes and writing key points from memory), spaced repetition (Day 1/3/7/14 reviews), and the Feynman Technique (explaining concepts plainly without jargon to surface gaps). For a 95% mastery retry after scoring 75-85%, build a 3-column MCQ error log focusing on missed stem constraints and weak topics rather than re-studying mastered sections. Break tutorial hell using the 20/80 build rule.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "Educational Pedagogy",
+    "title": "Systematic Debugging, Testing & Code Review Methodology",
+    "content": "Follow the 5-step debugging loop: reproduce deterministically, read the full root-cause stack trace, form one testable hypothesis, apply the minimal root-cause fix, and add a regression test. Pair TDD (red-green-refactor) with unit/integration/E2E testing pyramids, contract tests, and flaky-test elimination (inject clocks, avoid sleeps). Code reviews prioritize correctness, security/authz, concurrency, data safety, and tests over linter formatting.",
+    "referenceUrl": ""
+  },
+  {
+    "source": "Educational Pedagogy",
+    "title": "Capstone Projects, Portfolio & 3-Tier Final Exam Preparation",
+    "content": "Standout capstone projects demonstrate real auth/RBAC isolation, persistent schema migrations, automated CI tests, architecture docs with trade-offs, and deployment via Docker Compose. Prepare differently for Final Certification tiers (caps 3/3/2): Beginner drills core definitions and syntax, Intermediate drills applied scenarios and comparisons, and Advanced drills concurrency, security, failure modes, and architecture decisions.",
+    "referenceUrl": ""
   }
 ]
