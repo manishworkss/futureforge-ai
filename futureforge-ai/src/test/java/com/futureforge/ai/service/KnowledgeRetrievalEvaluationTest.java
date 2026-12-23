@@ -23,7 +23,7 @@ class KnowledgeRetrievalEvaluationTest {
 
     @Test
     void loadsExpandedCuratedKnowledgeBaseFromJson() {
-        assertTrue(retriever.getCorpusSize() >= 19, "Expected >=19 curated RAG chunks loaded from JSON");
+        assertTrue(retriever.getCorpusSize() >= 25, "Expected >=25 curated RAG chunks loaded from JSON");
     }
 
     @Test
@@ -86,6 +86,20 @@ class KnowledgeRetrievalEvaluationTest {
                 "", List.of(), List.of(), List.of());
         assertFalse(rag.offTopic());
         assertTrue(rag.retrievedChunks().get(0).title().contains("RAG Systems"));
+
+        // 7. Educational Pedagogy (active recall / Feynman / spaced repetition)
+        var study = retriever.retrieveForQuery(
+                "How can I use active recall, spaced repetition, and the Feynman technique to prepare for a retry?",
+                "", List.of(), List.of(), List.of());
+        assertFalse(study.offTopic());
+        assertTrue(study.retrievedChunks().get(0).title().contains("Effective Study Pedagogy"));
+
+        // 8. System Design & Distributed Reliability
+        var sysdesign = retriever.retrieveForQuery(
+                "Explain consistent hashing, cache stampede, and the transactional outbox pattern",
+                "", List.of(), List.of(), List.of());
+        assertFalse(sysdesign.offTopic());
+        assertTrue(sysdesign.retrievedChunks().get(0).title().contains("System Design"));
     }
 
     @Test
@@ -120,6 +134,6 @@ class KnowledgeRetrievalEvaluationTest {
                 count++;
             }
         }
-        assertTrue(count >= 80, "Expected >=80 valid SFT chat examples in JSONL dataset, got " + count);
+        assertTrue(count >= 250, "Expected >=250 valid SFT chat examples in JSONL dataset, got " + count);
     }
 }
