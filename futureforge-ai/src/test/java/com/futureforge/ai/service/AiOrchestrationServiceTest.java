@@ -185,7 +185,7 @@ class AiOrchestrationServiceTest {
         when(careerAnalysisRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
         when(roadmapRepository.findByUserIdOrderByCreatedAtDesc(testUser.getId())).thenReturn(Collections.emptyList());
         when(chatMessageRepository.findByChatSessionIdOrderByCreatedAtAsc(102L)).thenReturn(Collections.emptyList());
-        when(groqAiService.chatWithHistory(anyList())).thenReturn("I am Oracle, your career mentor.");
+        when(groqAiService.chatWithHistory(anyList())).thenReturn("I am FutureForge AI Mentor, your career mentor.");
 
         aiOrchestrationService.generateMentorChatResponse(testUser, 102L);
 
