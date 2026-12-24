@@ -7,6 +7,8 @@ import com.futureforge.ai.entity.*;
 import com.futureforge.ai.exception.BadRequestException;
 import com.futureforge.ai.exception.ResourceNotFoundException;
 import com.futureforge.ai.repository.*;
+import com.futureforge.ai.service.EmailService;
+import com.futureforge.ai.service.StudentJourneyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,6 +48,8 @@ public class RecruiterController {
     private final JourneySkillReportRepository skillReportRepository;
     private final JourneyFinalExamRepository finalExamRepository;
     private final JourneyInterviewInvitationRepository interviewInvitationRepository;
+    private final StudentJourneyService studentJourneyService;
+    private final EmailService emailService;
     private final ObjectMapper objectMapper;
 
     private RecruiterProfile getOrCreateProfile(User recruiter) {
@@ -89,6 +93,7 @@ public class RecruiterController {
         profile.setLocation(req.getLocation() != null ? req.getLocation().trim() : "");
         profile.setHiringDomains(req.getHiringDomains() != null ? req.getHiringDomains().trim() : "");
         profile = recruiterProfileRepository.save(profile);
+        studentJourneyService.syncMatchesForRecruiter(profile);
         return ResponseEntity.ok(ApiResponse.success("Recruiter profile updated", RecruiterProfileDto.from(profile)));
     }
 
@@ -281,6 +286,17 @@ public class RecruiterController {
 
         match.setStatus("INTERVIEW_SENT");
         candidateMatchRepository.save(match);
+
+        User student = match.getStudent();
+        emailService.sendInterviewInvitationEmail(
+                student.getEmail(),
+                student.getFullName(),
+                profile.getCompanyName(),
+                invitation.getRoleTitle(),
+                invitation.getScheduledAt(),
+                invitation.getInterviewMode(),
+                invitation.getMessage()
+        );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
                 "Interview invitation sent",
