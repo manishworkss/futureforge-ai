@@ -302,9 +302,7 @@ Key backend test suites include `FlywaySchemaValidationTest`, `RecruiterPortalIs
 
 ## Planned Improvements
 
-- Transactional email notifications when recruiters send interview invitations.
 - Asynchronous background job queue for long-running AI roadmap/assessment generation.
-- Scheduled matching sync when new recruiters register after a student has already consented.
 - Optional removal of the unused legacy `RagKnowledgeService.java` duplicate.
 - Adding a repository `LICENSE` file if open-sourcing publicly.
 
