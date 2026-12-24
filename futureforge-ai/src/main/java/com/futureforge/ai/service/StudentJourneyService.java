@@ -982,28 +982,47 @@ public class StudentJourneyService {
                 .orElse(false);
         if (!consented) return;
 
+        for (RecruiterProfile rp : recruiterProfileRepo.findAll()) {
+            upsertCandidateMatch(user, rp, cert);
+        }
+    }
+
+    /**
+     * Synchronizes matches for a recruiter profile update across already-consented certified students,
+     * ensuring newly registered recruiters immediately see opted-in talent without exposing private records.
+     */
+    @Transactional
+    public void syncMatchesForRecruiter(RecruiterProfile rp) {
+        if (rp == null || rp.getId() == null) return;
+        for (JourneyStudentConsent consent : consentRepo.findByShareWithHrTrue()) {
+            User student = consent.getUser();
+            if (student == null || student.getId() == null) continue;
+            certificateRepo.findTopByUserIdOrderByIssuedAtDesc(student.getId())
+                    .ifPresent(cert -> upsertCandidateMatch(student, rp, cert));
+        }
+    }
+
+    private void upsertCandidateMatch(User student, RecruiterProfile rp, JourneyCertificate cert) {
         Set<String> studentSkills = JourneySecurityUtils.tokenize(
                 cert.getDomainName() + " " + cert.getCompetenciesJson());
+        Set<String> recruiterTokens = JourneySecurityUtils.tokenize(
+                rp.getHiringDomains() + " " + rp.getCompanyName());
+        Set<String> overlap = new HashSet<>(studentSkills);
+        overlap.retainAll(recruiterTokens);
+        int score = recruiterTokens.isEmpty() ? 50
+                : Math.min(100, Math.max(40, (int) Math.round(100.0 * overlap.size() / Math.max(1, Math.min(5, recruiterTokens.size())))));
 
-        for (RecruiterProfile rp : recruiterProfileRepo.findAll()) {
-            Set<String> recruiterTokens = JourneySecurityUtils.tokenize(rp.getHiringDomains() + " " + rp.getCompanyName());
-            Set<String> overlap = new HashSet<>(studentSkills);
-            overlap.retainAll(recruiterTokens);
-            int score = recruiterTokens.isEmpty() ? 50
-                    : Math.min(100, Math.max(40, (int) Math.round(100.0 * overlap.size() / Math.max(1, Math.min(5, recruiterTokens.size())))));
-
-            JourneyCandidateMatch match = matchRepo.findByStudentIdAndRecruiterId(user.getId(), rp.getId())
-                    .orElse(JourneyCandidateMatch.builder()
-                            .student(user)
-                            .recruiter(rp)
-                            .certificate(cert)
-                            .status("MATCHED")
-                            .build());
-            match.setCertificate(cert);
-            match.setMatchScore(score);
-            match.setMatchedSkillsJson(writeJson(overlap));
-            matchRepo.save(match);
-        }
+        JourneyCandidateMatch match = matchRepo.findByStudentIdAndRecruiterId(student.getId(), rp.getId())
+                .orElse(JourneyCandidateMatch.builder()
+                        .student(student)
+                        .recruiter(rp)
+                        .certificate(cert)
+                        .status("MATCHED")
+                        .build());
+        match.setCertificate(cert);
+        match.setMatchScore(score);
+        match.setMatchedSkillsJson(writeJson(overlap));
+        matchRepo.save(match);
     }
 
     @Transactional(readOnly = true)
