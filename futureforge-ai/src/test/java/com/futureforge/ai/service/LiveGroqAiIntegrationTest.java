@@ -32,7 +32,7 @@ class LiveGroqAiIntegrationTest {
     @DisplayName("Should successfully connect to Groq Cloud and generate AI response in real time")
     void testLiveAiChat() {
         requireGroqApiKey();
-        String response = groqAiService.chat("You are Oracle, an elite AI mentor.", "Say 'FutureForge AI is live!'");
+        String response = groqAiService.chat("You are FutureForge AI Mentor, an elite AI mentor.", "Say 'FutureForge AI is live!'");
         System.out.println(">>> LIVE GROQ AI RESPONSE: " + response);
         assertNotNull(response);
         assertFalse(response.isBlank());
