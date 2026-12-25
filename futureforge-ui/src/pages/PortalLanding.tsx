@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   GraduationCap,
   Briefcase,
@@ -43,7 +44,13 @@ export const PortalLanding = ({ portal }: PortalLandingProps) => {
       <Navbar />
 
       <main className="flex-1 bg-slate-50/50">
-        <section className="max-w-5xl mx-auto px-4 sm:px-8 py-14 sm:py-20 space-y-10">
+        <motion.section
+          key={portal}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="max-w-5xl mx-auto px-4 sm:px-8 py-14 sm:py-20 space-y-10"
+        >
           {/* Hero */}
           <div className="rounded-2xl border border-slate-200 border-t-4 border-t-cyan-600 bg-white p-8 sm:p-10 shadow-xs space-y-6">
             <span
@@ -118,7 +125,7 @@ export const PortalLanding = ({ portal }: PortalLandingProps) => {
               );
             })}
           </div>
-        </section>
+        </motion.section>
       </main>
 
       <Footer />
