@@ -26,10 +26,12 @@ import { FinalCertificationPage } from './pages/journey/FinalCertificationPage'
 import { SkillReportPage } from './pages/journey/SkillReportPage'
 import { CareerOpportunitiesPage } from './pages/journey/CareerOpportunitiesPage'
 import { Toaster } from './components/ui/sonner'
+import { RouteTransitionManager } from './components/shared/RouteTransitionManager'
 
 function App() {
   return (
     <BrowserRouter>
+      <RouteTransitionManager />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Landing />} />
