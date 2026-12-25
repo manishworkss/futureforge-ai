@@ -147,11 +147,11 @@ export const Chat = () => {
   };
 
   return (
-    <div className="relative h-full flex flex-row w-full bg-white/60 backdrop-blur-xl z-10 overflow-hidden">
+    <div className="relative h-full flex-1 min-h-0 flex flex-row w-full bg-white z-10 overflow-hidden">
       
       {/* Sidebar - Chat History */}
-      <div className="w-72 border-r border-slate-200 bg-slate-50/50 hidden md:flex flex-col min-h-0">
-        <div className="p-4 border-b border-slate-200 bg-white/80">
+      <div className="w-72 border-r border-slate-200 bg-slate-50/70 hidden md:flex flex-col min-h-0 shrink-0">
+        <div className="h-[76px] px-4 border-b border-slate-200 bg-white flex items-center shrink-0">
           <Button 
             onClick={handleNewChat} 
             className="w-full"
@@ -159,7 +159,7 @@ export const Chat = () => {
             <Plus className="w-4 h-4" /> New Chat
           </Button>
         </div>
-        <ScrollArea className="flex-1 px-3 py-4">
+        <ScrollArea className="flex-1 min-h-0 px-3 py-4">
           <div className="space-y-2">
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 px-2">Recent Chats</div>
             {sessions.map(s => (
@@ -179,6 +179,8 @@ export const Chat = () => {
                   </div>
                 </div>
                 <button 
+                  type="button"
+                  aria-label="Delete chat session"
                   onClick={(e) => handleDeleteSession(s.id, e)}
                   className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                 >
@@ -196,39 +198,39 @@ export const Chat = () => {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-white/40">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-50/30">
         
-        {/* Premium Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 bg-white/80 shrink-0">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="relative">
-              <div className="absolute inset-0 bg-cyan-400 blur-md opacity-30 rounded-full animate-pulse"></div>
-              <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white flex items-center justify-center border border-slate-200 shadow-md overflow-hidden">
+        {/* Header */}
+        <div className="h-[76px] flex items-center justify-between px-4 sm:px-6 border-b border-slate-200 bg-white shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="relative shrink-0">
+              <div className="absolute inset-0 bg-cyan-400 blur-md opacity-25 rounded-full"></div>
+              <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white flex items-center justify-center border border-slate-200 shadow-sm overflow-hidden">
                 <img src="/logo.png" alt="FutureForge AI Mentor Logo" className="w-full h-full object-cover" />
               </div>
-              <div className="absolute -bottom-1 -right-1 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-400 border-2 border-white rounded-full shadow-[0_0_10px_rgba(52,211,153,0.5)]"></div>
+              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></div>
             </div>
-            <div>
-              <h2 className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">FutureForge AI Mentor</h2>
-              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-600 flex items-center gap-1.5 mt-0.5">
-                <Activity className="w-3 h-3" /> Staff Engineer Brain Active
+            <div className="min-w-0">
+              <h2 className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg truncate">FutureForge AI Mentor</h2>
+              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-600 flex items-center gap-1.5 mt-0.5 truncate">
+                <Activity className="w-3 h-3 shrink-0" /> Staff Engineer Brain Active
               </p>
             </div>
           </div>
 
-          {/* Header Action Buttons */}
-          <div className="flex items-center gap-2">
+          {/* Header Action Buttons (shown on mobile/tablet where sidebar is hidden) */}
+          <div className="flex items-center gap-2 md:hidden shrink-0">
             <Button
               onClick={handleNewChat}
               variant="outline"
               size="sm"
               className="hidden sm:flex border-cyan-200 text-cyan-700 hover:bg-cyan-50 font-semibold gap-1.5 h-9"
             >
-              <Plus className="w-4 h-4" /> New Session
+              <Plus className="w-4 h-4" /> New Chat
             </Button>
 
             {/* Mobile History Sheet */}
-            <div className="md:hidden">
+            <div>
               <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
                 <SheetTrigger asChild>
                   <Button variant="outline" size="sm" className="border-slate-200 text-slate-700 h-9 px-2.5 gap-1.5">
@@ -291,13 +293,13 @@ export const Chat = () => {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 min-h-0 p-6 overflow-y-auto custom-scrollbar" ref={scrollRef}>
+        <div className="flex-1 min-h-0 px-4 sm:px-6 py-6 overflow-y-auto custom-scrollbar" ref={scrollRef}>
           {messages.length === 0 && !isLoading ? (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="h-full flex flex-col items-center justify-center text-center space-y-6 my-10">
+            <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="h-full flex flex-col items-center justify-center text-center space-y-6 py-6">
               <div className="relative">
-                <div className="absolute inset-0 bg-cyan-200 blur-xl rounded-full"></div>
-                <div className="w-20 h-20 bg-white/80 border border-slate-200 backdrop-blur-xl rounded-2xl flex items-center justify-center relative z-10 shadow-xl">
-                  <Sparkles className="w-10 h-10 text-cyan-500" />
+                <div className="absolute inset-0 bg-cyan-200/70 blur-xl rounded-full"></div>
+                <div className="w-20 h-20 bg-white border border-slate-200 rounded-2xl flex items-center justify-center relative z-10 shadow-lg">
+                  <Sparkles className="w-9 h-9 text-cyan-500" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -305,6 +307,22 @@ export const Chat = () => {
                 <p className="max-w-md text-sm text-slate-600 leading-relaxed mx-auto">
                   I am FutureForge AI Mentor, your technical career strategist. Ask me to review your skills, suggest roadmap adjustments, or prep you for technical interviews.
                 </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 max-w-2xl pt-2">
+                {[
+                  'How do I prepare for the Initial 30-Mark Assessment?',
+                  'Explain the 95% mastery roadmap policy',
+                  'Teach me active recall & system design basics',
+                ].map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => setInput(prompt)}
+                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-800 transition-colors shadow-xs"
+                  >
+                    {prompt}
+                  </button>
+                ))}
               </div>
             </motion.div>
           ) : (
@@ -374,18 +392,19 @@ export const Chat = () => {
         </div>
 
         {/* Input Area */}
-        <div className="p-4 sm:p-6 bg-white/80 border-t border-slate-200 backdrop-blur-xl shrink-0">
+        <div className="p-4 sm:p-5 bg-white border-t border-slate-200 shrink-0">
           <form onSubmit={handleSend} className="relative flex items-center max-w-4xl mx-auto">
             <Input 
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask FutureForge AI Mentor..."
-              className="pr-14 py-7 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus-visible:ring-cyan-500 focus-visible:border-cyan-500/50 text-base shadow-inner transition-all"
+              className="h-14 pr-14 pl-5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus-visible:ring-cyan-500 focus-visible:border-cyan-500/50 text-base shadow-inner transition-all"
               disabled={isLoading}
             />
             <Button 
               type="submit" 
               size="icon" 
+              aria-label="Send message"
               disabled={!input.trim() || isLoading}
               className="absolute right-2 size-10"
             >
