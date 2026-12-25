@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { Sidebar } from './Sidebar'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Bell, Search, Menu, Compass, Target, MessageSquare, User, Sparkles, Lock, Loader2 } from 'lucide-react'
@@ -53,9 +54,9 @@ export const AppLayout = () => {
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     if (layoutRef.current) layoutRef.current.scrollTop = 0;
-    mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export const AppLayout = () => {
 
   const isAlwaysUnlocked =
     location.pathname.startsWith('/profile') || location.pathname.startsWith('/chat');
+  const isFullHeightPage = location.pathname.startsWith('/chat');
 
   const routeLabel = location.pathname.startsWith('/journey/initial-assessment')
     ? '02 · Initial Assessment'
@@ -201,7 +203,13 @@ export const AppLayout = () => {
           </div>
         </header>
 
-        <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10 [-webkit-overflow-scrolling:touch] pb-20 md:pb-0">
+        <main
+          ref={mainRef}
+          className={cn(
+            'flex-1 min-h-0 overflow-x-hidden custom-scrollbar relative z-10 [-webkit-overflow-scrolling:touch] pb-20 md:pb-0',
+            isFullHeightPage ? 'overflow-hidden' : 'overflow-y-auto'
+          )}
+        >
           {!isAlwaysUnlocked && isProfileLoading ? (
             <div className="flex items-center justify-center min-h-[60vh]">
               <Loader2 className="h-6 w-6 animate-spin text-cyan-600" />
@@ -209,7 +217,15 @@ export const AppLayout = () => {
           ) : !isAlwaysUnlocked && !calibration.isCalibrated ? (
             <ProfileLockGate pageLabel={routeLabel} calibration={calibration} />
           ) : (
-            <Outlet />
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className={isFullHeightPage ? 'h-full min-h-0 flex flex-col' : 'min-h-full'}
+            >
+              <Outlet />
+            </motion.div>
           )}
         </main>
 
