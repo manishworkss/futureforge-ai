@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { ShieldCheck, FileText, Cookie, BookOpen, Users2, Newspaper } from 'lucide-react'
@@ -8,11 +8,6 @@ type ModalType = 'privacy' | 'terms' | 'cookies' | 'docs' | 'blog' | 'community'
 
 export const Footer = () => {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
-  const location = useLocation();
-
-  const getHref = (hash: string) => {
-    return location.pathname === '/' ? hash : `/${hash}`;
-  };
 
   const modalContent: Record<string, { title: string; icon: React.ReactNode; body: React.ReactNode }> = {
     privacy: {
@@ -159,9 +154,9 @@ export const Footer = () => {
             <div>
               <h3 className="font-semibold text-slate-900 mb-4">Product</h3>
               <ul className="space-y-3 text-sm text-slate-500">
-                <li><a href={getHref('#features')} className="hover:text-cyan-600 transition-colors">Features</a></li>
-                <li><a href={getHref('#how-it-works')} className="hover:text-cyan-600 transition-colors">How it Works</a></li>
-                <li><a href={getHref('#testimonials')} className="hover:text-cyan-600 transition-colors">Testimonials</a></li>
+                <li><Link to="/#features" className="hover:text-cyan-600 transition-colors">Features</Link></li>
+                <li><Link to="/#how-it-works" className="hover:text-cyan-600 transition-colors">How it Works</Link></li>
+                <li><Link to="/#testimonials" className="hover:text-cyan-600 transition-colors">Testimonials</Link></li>
                 <li><Link to="/auth/register" className="hover:text-cyan-600 transition-colors">Sign Up</Link></li>
                 <li><Link to="/auth/login" className="hover:text-cyan-600 transition-colors">Log In</Link></li>
               </ul>
@@ -170,7 +165,7 @@ export const Footer = () => {
             <div>
               <h3 className="font-semibold text-slate-900 mb-4">Resources</h3>
               <ul className="space-y-3 text-sm text-slate-500">
-                <li><a href={getHref('#faq')} className="hover:text-cyan-600 transition-colors">FAQ</a></li>
+                <li><Link to="/#faq" className="hover:text-cyan-600 transition-colors">FAQ</Link></li>
                 <li>
                   <button onClick={() => setActiveModal('blog')} className="hover:text-cyan-600 transition-colors text-left cursor-pointer">
                     Engineering Blog
