@@ -8,10 +8,6 @@ export const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
-  const getHref = (hash: string) => {
-    return location.pathname === '/' ? hash : `/${hash}`;
-  };
-
   const navLinks = [
     { label: 'Features', hash: '#features' },
     { label: 'How it works', hash: '#how-it-works' },
@@ -40,13 +36,13 @@ export const Navbar = () => {
         {/* Desktop Links */}
         <div className="hidden lg:flex items-center space-x-7 text-sm font-medium text-slate-600">
           {navLinks.map((link) => (
-            <a 
-              key={link.hash} 
-              href={getHref(link.hash)} 
+            <Link
+              key={link.hash}
+              to={`/${link.hash}`}
               className="hover:text-cyan-600 transition-colors"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -89,14 +85,14 @@ export const Navbar = () => {
 
                 <div className="flex flex-col space-y-3 py-5">
                   {navLinks.map((link) => (
-                    <a
+                    <Link
                       key={link.hash}
-                      href={getHref(link.hash)}
+                      to={`/${link.hash}`}
                       onClick={() => setMobileOpen(false)}
                       className="text-sm font-medium text-slate-700 hover:text-cyan-600 transition-colors py-1.5 border-b border-slate-50"
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   ))}
 
                   {/* Mobile Student Workspace Box */}
