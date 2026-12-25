@@ -81,4 +81,46 @@ describe('Login page', () => {
     expect(localStorage.getItem('accessToken')).toBe('access-jwt-123')
     expect(localStorage.getItem('refreshToken')).toBe('refresh-jwt-456')
   })
+
+  it('toggles Remember me switch and sends rememberMe: true on login', async () => {
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: {
+        data: {
+          token: 'access-jwt-30d',
+          refreshToken: 'refresh-jwt-30d',
+        },
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/auth/login']}>
+        <Routes>
+          <Route path="/auth/login" element={<Login />} />
+          <Route path="/dashboard" element={<div>Dashboard Workspace</div>} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    const rememberSwitch = screen.getByRole('switch', { name: /remember me for 30 days/i })
+    expect(rememberSwitch).toHaveAttribute('aria-checked', 'false')
+
+    fireEvent.click(rememberSwitch)
+    expect(rememberSwitch).toHaveAttribute('aria-checked', 'true')
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'alex@futureforge.ai' },
+    })
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: 'StrongPass123!' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /sign in to workspace/i }))
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/api/auth/login', {
+        email: 'alex@futureforge.ai',
+        password: 'StrongPass123!',
+        rememberMe: true,
+      })
+    })
+  })
 })
