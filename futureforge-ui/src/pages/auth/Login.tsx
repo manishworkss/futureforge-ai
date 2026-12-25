@@ -185,8 +185,8 @@ export const Login = () => {
             </div>
 
             <div className="flex items-center space-x-2.5 py-1">
-              <Switch id="remember-me" checked={rememberMe} onCheckedChange={setRememberMe} className="data-[state=checked]:bg-cyan-500 border-slate-200" />
-              <Label htmlFor="remember-me" className="text-xs text-slate-600 cursor-pointer">Remember me for 30 days</Label>
+              <Switch id="remember-me" checked={rememberMe} onCheckedChange={setRememberMe} />
+              <Label htmlFor="remember-me" className="text-xs font-medium text-slate-600 cursor-pointer select-none">Remember me for 30 days</Label>
             </div>
 
             <Button type="submit" disabled={isLoading} className="w-full h-11 group">
