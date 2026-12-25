@@ -65,11 +65,11 @@ export const Landing = () => {
                   Start Free Assessment <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
-              <a href="#product-tour" className="w-full sm:w-auto">
+              <Link to="/#product-tour" className="w-full sm:w-auto">
                 <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Explore Interactive Tour
                 </Button>
-              </a>
+              </Link>
             </div>
 
             {/* Target Enterprise Tech Placement Strip */}
@@ -95,7 +95,7 @@ export const Landing = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.25 }}
             id="product-tour"
-            className="mt-14 sm:mt-16 text-left"
+            className="mt-14 sm:mt-16 text-left scroll-mt-24"
           >
             <div className="rounded-3xl border border-slate-200/90 bg-white/95 shadow-[0_20px_70px_-15px_rgba(6,182,212,0.18)] overflow-hidden backdrop-blur-xl">
               
@@ -305,7 +305,7 @@ export const Landing = () => {
       </section>
 
       {/* 4. BENTO GRID FEATURES SECTION */}
-      <section id="features" className="py-24 bg-slate-50/50">
+      <section id="features" className="py-24 bg-slate-50/50 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-8">
           
           <motion.div 
@@ -465,7 +465,7 @@ export const Landing = () => {
       </section>
 
       {/* 5. HOW IT WORKS (3-STEP ACCELERATOR) */}
-      <section id="how-it-works" className="py-24 bg-white border-t border-slate-100">
+      <section id="how-it-works" className="py-24 bg-white border-t border-slate-100 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-8">
           
           <motion.div 
@@ -539,7 +539,7 @@ export const Landing = () => {
       </section>
 
       {/* 6. VERIFIED TESTIMONIALS & OUTCOMES */}
-      <section id="testimonials" className="py-24 bg-gradient-to-b from-white to-slate-50/70 border-t border-slate-100">
+      <section id="testimonials" className="py-24 bg-gradient-to-b from-white to-slate-50/70 border-t border-slate-100 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-8">
           
           <motion.div 
@@ -623,7 +623,7 @@ export const Landing = () => {
       </section>
 
       {/* 7. FREQUENTLY ASKED QUESTIONS */}
-      <section id="faq" className="py-24 bg-slate-50/50 border-t border-slate-100">
+      <section id="faq" className="py-24 bg-slate-50/50 border-t border-slate-100 scroll-mt-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
           
           <motion.div 
